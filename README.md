@@ -32,6 +32,7 @@ Choose a new output path for each run. A correct fact with extra wording can fai
 | What would qualify a model for a task? | [Proposed evaluation method](docs/model-evaluation-methodology.md) |
 | How do I run the agent and desktop trials? | [Runner](runners/scient-agent/README.md), [sample project](fixtures/study-v1/project/) and [separate prompts](fixtures/study-v1/prompts.txt) |
 | What actually happened? | [Windows pilot](reports/local-agent-evaluation-2026-12-24.md) and [sanitized attempts](results/windows-pilot-2026-12-24.jsonl) |
+| How did the same Qwen3 4B build perform on two machines? | [Windows and Mac comparison](reports/qwen3-4b-2026-12-24.md) and [18 attempts](results/qwen3-4b-2026-12-24.jsonl) |
 
 ## Comparing machines
 
