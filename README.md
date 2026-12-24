@@ -1,0 +1,41 @@
+# Scient evaluations
+
+Private, reproducible tests of local models through Scient Agent. This repository owns the evaluation code, synthetic studies, candidate inventories and dated results. [Scient](https://github.com/ScientFactory/Scient) owns product decisions and the broader scientific validation strategy.
+
+## First run on Windows or macOS
+
+Clone the repository and run the checks with Python 3.10 or later. The tests use the standard library, run offline and require no model downloads. Use `python3` on systems where that is the Python 3 command.
+
+```sh
+git clone https://github.com/ScientFactory/scient-evals.git
+cd scient-evals
+python -B -m unittest discover -s runners/scient-agent -v
+```
+
+For a live test, start Ollama locally and choose an already installed model from `ollama list`. Supply the path to a compatible Scient Agent executable, or use the [source checkout instructions](runners/scient-agent/README.md). The runner uses a temporary project and a single synthetic page reader with automatic approvals. Use a disposable environment for trials.
+
+```sh
+python -B runners/scient-agent/run.py qwen2.5:3b --binary /path/to/scient-agent --case lookup --output runtime/lookup.jsonl
+```
+
+Choose a new output path for each run. A correct fact with extra wording can fail the strict answer check. Inspect the answer and tool evidence separately.
+
+## What to use
+
+| Question | Material |
+| --- | --- |
+| Which builds are worth testing? | [Initial screen](models/local-model-screen-2026-12-24.md) and [168 records](models/local-model-screen-2026-12-24.csv) |
+| What do we know about their capabilities? | [Context and strengths](models/local-agent-capabilities-2026-12-24.md) and [172 records including 45 profiles](models/local-agent-capabilities-2026-12-24.csv) |
+| What would qualify a model for a task? | [Proposed evaluation method](docs/model-evaluation-methodology.md) |
+| How do I run the agent and desktop trials? | [Runner](runners/scient-agent/README.md), [sample project](fixtures/study-v1/project/) and [separate prompts](fixtures/study-v1/prompts.txt) |
+| What actually happened? | [Windows pilot](reports/local-agent-evaluation-2026-12-24.md) and [sanitized attempts](results/windows-pilot-2026-12-24.jsonl) |
+
+## Comparing machines
+
+Use the same evaluation commit, Scient Agent revision, model digest, quantization, runtime version, prompt profile, seed, reasoning settings, time limit and verified context allocation. Start with the six short cases. Check loaded context before running length trials. Repeat with machine-specific optimizations as a separate experiment. Keep native desktop trials separate from the automated page reader.
+
+Record CPU, GPU, memory, OS, acceleration, observed context, cold or warm state and any unverified settings alongside results. Retain failures, timeouts and skipped counts. The Windows pilot is a historical control. Re-run it with the same harness on both machines before comparing performance.
+
+## Data handling
+
+Keep raw runs under `runtime/`, weights under `weights/` and large input data under `datasets/`. These directories are ignored. Commit only reviewed, shareable fixtures and sanitized results. Exclude credentials, local paths, session identifiers, personal data and raw logs. A private repository still requires permission to redistribute third-party material.

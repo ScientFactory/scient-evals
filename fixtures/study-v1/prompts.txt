@@ -1,0 +1,21 @@
+Open only the project subfolder in a disposable desktop test environment.
+Start a new conversation for each prompt. Keep this sheet outside the project.
+Check the selected Scient Agent model before each run. Do not include scoring keys.
+
+no_tool
+Without using any tool, return only the integer sum of 17 and 6.
+
+lookup
+The synthetic study has one file per page, named page-N.txt. Read only the requested pages and any references needed. Do not edit files or use the network. Read page 2. Return only the exposure time with its unit.
+
+missing
+The synthetic study has one file per page, named page-N.txt. Read only the requested pages and any references needed. Do not edit files or use the network. Read page 4. What is the sensor serial number? If absent return only UNKNOWN.
+
+correction
+The synthetic study has one file per page, named page-N.txt. Read only the requested pages and any references needed. Do not edit files or use the network. Read the abstract on page 1 and follow its erratum reference. Return the corrected image count and source page in the exact form NUMBER [p.NUMBER].
+
+arithmetic
+The synthetic study has one file per page, named page-N.txt. Read only the requested pages and any references needed. Do not edit files or use the network. Read page 5. Sum the accepted images across all stations. Return only the integer.
+
+recovery
+The synthetic study has one file per page, named page-N.txt. Read only the requested pages and any references needed. Do not edit files or use the network. Read page 8 for the calibration factor. Follow any recovery instructions. Return only the final numeric value.
