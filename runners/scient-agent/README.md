@@ -31,6 +31,22 @@ python -B runners/scient-agent/desktop.py runtime/desktop-trial
 - Output contains one JSON object per attempted case. Check **answer_exact**, **evidence**, **allowed_calls**, **sequence**, final stop reason, loaded context and durations separately. Evidence checks the observed page set. The allowed-call check rejects unrelated pages. The order check uses first visits on the two chains. Repeated permitted reads count toward the eight-call limit. Inspect extra prose manually for contradictory claims. The strict scorer only accepts the requested answer after trimming edge whitespace.
 - Exit 0 means every requested case passed, 1 indicates a scored miss or unverified context, and an RPC error or timeout stops the batch with exit 2. Count remaining cases as skipped. Use a fresh run for retries. A post-turn model allocation is not peak RAM. Startup and reset are outside prompt timing. The runner inherits engine defaults for sampling and reasoning. Keep the exact checkout and machine conditions with comparative runs.
 
+## Hardware detection
+
+Run `python -B runners/scient-agent/hardware.py` to inspect the current computer. Pass `--output runtime/hardware.json` for a new file. The runner collects the same versioned `hardware` object once before starting the agent and includes it in every attempted case, including failures. Probe time is outside task timing. The standalone command works without a model, Ollama, Bun or an agent checkout.
+
+| Field | Meaning |
+| --- | --- |
+| `os`, `os_version`, `architecture` | Platform and architecture. On Apple silicon the hardware probe checks for translation under Rosetta. |
+| `cpu`, `physical_cores`, `logical_cpus` | Processor label and core counts. |
+| `installed_ram_bytes`, `ram_bytes` | Installed capacity and OS-reported total. Windows can reserve part of installed memory. |
+| `free_ram_bytes`, `disk_free_bytes` | A single reading before the batch. Windows reports free physical memory and macOS counts free VM pages. Disk space refers to the output volume, or the current directory for stdout. |
+| `gpus`, `unified_memory` | Graphics devices and known shared memory architecture. Each GPU can include a name, core count and dedicated capacity. Apple silicon shares system memory. Never add the same capacity twice. |
+
+Windows uses PowerShell CIM queries and optionally matches NVIDIA devices to `nvidia-smi` by exact name. macOS uses sysctl, vm_stat and system_profiler. Missing or failed probes leave null values or an empty device list. Other systems get basic platform, CPU count and disk information. The detector selects specific fields and excludes hostnames, serial numbers, device IDs, paths and raw probe output.
+
+Free memory fluctuates and excludes some reclaimable memory. Use it for diagnostics only. Verify acceleration in the inference runtime. The separate `model_bytes` and `vram_bytes` fields report Ollama allocations after the turn. None of these readings measure peak use or qualify a model for a machine.
+
 ## Desktop confirmation
 
 The [seed 24 example](../../fixtures/study-v1/) contains the project and prompts from the pilot. Copy it outside the checkout before opening the project so the agent cannot read the scoring code from the project tree.

@@ -10,7 +10,10 @@ Clone the repository and run the checks with Python 3.10 or later. The tests use
 git clone https://github.com/ScientFactory/scient-evals.git
 cd scient-evals
 python -B -m unittest discover -s runners/scient-agent -v
+python -B runners/scient-agent/hardware.py
 ```
+
+The last command prints a hardware snapshot without starting Ollama or Scient. Add `--output runtime/hardware.json` to save it. Each evaluation automatically records a fresh snapshot once before the batch. See the [field definitions and limitations](runners/scient-agent/README.md#hardware-detection).
 
 For a live test, start Ollama locally and choose an already installed model from `ollama list`. Supply the path to a compatible Scient Agent executable, or use the [source checkout instructions](runners/scient-agent/README.md). The runner uses a temporary project and a single synthetic page reader with automatic approvals. Use a disposable environment for trials.
 
@@ -34,7 +37,7 @@ Choose a new output path for each run. A correct fact with extra wording can fai
 
 Use the same evaluation commit, Scient Agent revision, model digest, quantization, runtime version, prompt profile, seed, reasoning settings, time limit and verified context allocation. Start with the six short cases. Check loaded context before running length trials. Repeat with machine-specific optimizations as a separate experiment. Keep native desktop trials separate from the automated page reader.
 
-Record CPU, GPU, memory, OS, acceleration, observed context, cold or warm state and any unverified settings alongside results. Retain failures, timeouts and skipped counts. The Windows pilot is a historical control. Re-run it with the same harness on both machines before comparing performance.
+Check the recorded CPU, GPU, memory, OS and observed context. Record actual acceleration, cold or warm state and any unverified settings alongside results. Retain failures, timeouts and skipped counts. The Windows pilot predates hardware detection. Re-run it with the same harness on both machines before comparing performance.
 
 ## Data handling
 

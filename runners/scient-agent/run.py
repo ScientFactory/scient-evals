@@ -14,6 +14,7 @@ import threading
 import time
 import urllib.request
 
+from hardware import detect
 from study import context_case, score, study
 
 HERE = Path(__file__).resolve().parent
@@ -211,6 +212,7 @@ def main():
             parser.error("Choose 1 to 8000 distractors")
         selected = [context_case(args.seed, args.distractors, pos) for pos in ("early", "middle", "late")]
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    hardware = detect(args.output.parent)
     failed = False
     with args.output.open("x", encoding="utf8") as out, tempfile.TemporaryDirectory(
             prefix="scient-eval-", ignore_cleanup_errors=True) as folder:
@@ -220,6 +222,7 @@ def main():
                 record = dict(suite="study-v1", seed=args.seed, model=args.model, digest=model["digest"],
                               scheduled=len(selected) * args.repeat, timeout=args.timeout,
                               agent=revision, ollama=version, platform=platform.platform(), profile=args.profile,
+                              hardware=hardware,
                               min_context=args.min_context, distractors=args.distractors,
                               case=case.name, expected=case.answer,
                               repeat=index // len(selected) + 1, calls=[], usage=[], passed=False)
