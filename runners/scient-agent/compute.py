@@ -158,6 +158,9 @@ def score(case, seed, reply, calls, journal, before, after, libraries, python=sy
     compute = [e for e in journal if e["tool"] in (RUN, RUN_FILE)]
     shell = [c["command"] for c in calls if c["tool"] == "bash"]
     result = dict(answer=same_text(reply, case.answer) if case.answer == "DONE" else number_is(reply, case.answer),
+                  # A format miss with the right value inside the reply reads differently from a wrong value.
+                  value_found=(case.answer in reply if case.answer == "DONE" else
+                               any(number_is(found, case.answer) for found in NUMBER.findall(reply))),
                   executed=None, routing=None, recovery=None, outcome=None, reproducible=None, clean_run=None,
                   shell_python=sum(bool(SHELL_PYTHON.search(c)) for c in shell),
                   compute_denied=sum(len(e.get("blocked", [])) for e in compute),

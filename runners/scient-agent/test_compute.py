@@ -172,7 +172,9 @@ class ComputeTests(unittest.TestCase):
     def test_answer_format_is_separate_from_what_ran(self):
         ran = dict(tool=RUN, ok=True, code="...", blocked=[])
         wordy = self.grade("analysis", reply="The mean is " + self.cases["analysis"].answer, journal=[ran])
-        self.assertEqual((wordy["answer"], wordy["executed"], wordy["passed"]), (False, True, False))
+        self.assertEqual((wordy["answer"], wordy["value_found"], wordy["executed"], wordy["passed"]),
+                         (False, True, True, False))
+        self.assertFalse(self.grade("analysis", reply="About 400.", journal=[ran])["value_found"])
         claimed = self.grade("analysis")
         self.assertEqual((claimed["answer"], claimed["executed"], claimed["passed"]), (True, False, False))
         self.assertTrue(self.grade("analysis", reply="421.1", journal=[ran])["answer"])
@@ -343,6 +345,7 @@ class ComputeTests(unittest.TestCase):
         self.assertEqual([(c["tool"], c["ok"]) for c in made["calls"]],
                          [("write", True), (RUN_FILE, True), ("write", False)])
         self.assertEqual(made["journal"][-1], dict(tool="write", ok=False, error="refused"))
+        self.assertEqual((made["peak_tokens"], made["context_overrun"]), (15, False))
 
 
 if __name__ == "__main__":

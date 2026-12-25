@@ -76,6 +76,10 @@ def attempt(case, args, record, tools, guidance):
                 final = session.turn(prompt, args.model, time.monotonic() + args.timeout, record["usage"], start, end)
             record["seconds"] = round(time.monotonic() - started, 3)
             settle(record, final)
+            # A request larger than the loaded allocation was truncated, whatever the catalog says.
+            record["peak_tokens"] = max(sum(use.get(key, 0) for key in ("input", "cacheRead", "cacheWrite", "output"))
+                                        for use in record["usage"])
+            record["context_overrun"] = bool(record["loaded_context"]) and record["peak_tokens"] > record["loaded_context"]
         finally:
             session.close()
             journal = Path(config["journal"])
