@@ -5,6 +5,7 @@ Keep prompts and scoring keys outside the project folder.
 import argparse
 import json
 from pathlib import Path
+import sys
 import tempfile
 
 import compute
@@ -58,14 +59,16 @@ def export_compute(root, seed):
     return root / "project"
 
 
-def check(root, seed, name, reply):
+def check(root, seed, name, reply, python=sys.executable):
     """Score what a finished project can show. Which tool ran what comes from Compute's history."""
     case = next(case for case in compute.project(seed)[2] if case.name == name)
+    if not (root / "project").is_dir():
+        raise FileNotFoundError(f"{root} has no project folder. Give the folder that holds project and prompts.txt.")
     with tempfile.TemporaryDirectory(prefix="scient-eval-") as folder:
         start = Path(folder) / "project"
         compute.write_tree(start, compute.project(seed)[0])
         result = compute.score(case, seed, reply or "", [], [], compute.read_tree(start),
-                               compute.read_tree(root / "project"), Path(folder) / "libraries")
+                               compute.read_tree(root / "project"), Path(folder) / "libraries", python)
     shown = {key: result[key] for key in ("outcome", "reproducible")}
     if reply is not None:
         shown["answer"] = result["answer"]
@@ -80,10 +83,14 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true", help="Check a finished Compute trial instead of exporting")
     parser.add_argument("--case", choices=[case.name for case in compute.project(0)[2]])
     parser.add_argument("--reply", help="The agent's final reply, to check its answer too")
+    parser.add_argument("--python", type=Path, default=Path(sys.executable),
+                        help="Interpreter for the check's reruns: one with the libraries the saved scripts import")
     args = parser.parse_args()
     if args.check and not args.case:
         parser.error("--check needs --case")
+    if args.check and not (args.directory / "project").is_dir():
+        parser.error(f"{args.directory} has no project folder")
     if args.check:
-        print(json.dumps(check(args.directory, args.seed, args.case, args.reply)))
+        print(json.dumps(check(args.directory, args.seed, args.case, args.reply, args.python)))
     else:
         print((export_compute if args.suite == "compute" else export)(args.directory, args.seed))

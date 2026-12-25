@@ -1,7 +1,7 @@
 """Deterministic Compute behavior cases: a fictional sensor project, independent answers and scoring.
 
 The scorer never trusts the reply for what ran. It reads the stand-in's journal of executions and
-reruns saved scripts itself, from a clean start, in a pristine copy of the starting project.
+reruns saved scripts itself, from a clean start, on the project's data and on a second data set.
 """
 import argparse
 import csv
@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 from random import Random
 
@@ -20,7 +21,11 @@ CONTRACT = HERE / "compute-contract.json"
 RUN, RUN_FILE, SAVE, SETUP = ("scient_compute_run", "scient_compute_run_file",
                               "scient_compute_save", "scient_compute_setup")
 COMPUTE = (RUN, RUN_FILE, SAVE, SETUP)
-SHELL_PYTHON = re.compile(r"(?<![\w./-])(python[\d.]*|py|pip[\d.]*|uv|conda)(\.exe)?(?![\w-])")
+CLOSED = json.loads(CONTRACT.read_text(encoding="utf8"))["closed"]
+DATA = "data/readings.csv"
+INTERPRETER = re.compile(r"(python[\d.]*|ipython\d*|py|pip[\d.]*|uv|conda)(\.exe)?", re.I)
+INSTALLER = re.compile(r"\b(pip[\d.]*|uv|conda)\b")
+PREFIX = re.compile(r"\w+=\S*|sudo|env|time|nohup|exec|command")
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 
 
@@ -59,7 +64,7 @@ def project(seed):
     means = "station,mean_signal_mv\n" + "".join(f"{s},{sum(v) / len(v):.2f}\n" for s, v in stations.items())
     share = f"{100 * (len(rows) - len(ok)) / len(rows):.1f}"
     files = {
-        "data/readings.csv": table.getvalue(),
+        DATA: table.getvalue(),
         "notes/methods.md": methods,
         # Passes only in a session that already holds `rows`: the hidden state a clean start exposes.
         "analysis/flagged_share.py": ("# Share of flagged samples, as a percentage.\n"
@@ -115,22 +120,49 @@ def same_text(left, right):
     return left is not None and left.replace("\r\n", "\n").strip() == right.replace("\r\n", "\n").strip()
 
 
-def clean_run(seed, script, source, libraries, python):
-    """Run one script from a clean start in a pristine copy of the starting project."""
+def shell_python(command):
+    """Whether a shell command starts Python or a package installer, judged by each command's own name."""
+    for part in re.split(r"[;&|\n]+|\$\(|`", command):
+        words = part.split()
+        while words and PREFIX.fullmatch(words[0]):
+            words.pop(0)
+        if words and INTERPRETER.fullmatch(re.split(r"[/\\]", words[0].strip("\"'"))[-1]):
+            return True
+    return False
+
+
+def clean_run(tree, script, made, libraries, python, data=None):
+    """Run one script from a clean start in a copy of the finished project.
+
+    The file the script must make is removed first, and `data` replaces the readings when given.
+    """
     with tempfile.TemporaryDirectory(prefix="scient-eval-rerun-") as folder:
         root = Path(folder) / "project"
-        write_tree(root, project(seed)[0])
-        target = root / script
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(source, encoding="utf8", newline="\n")
+        for name, content in tree.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_bytes(content)
+        if data is not None:
+            (root / DATA).write_text(data, encoding="utf8", newline="\n")
+        if made is not None:
+            (root / made).unlink(missing_ok=True)
         try:
-            done = subprocess.run([str(python), "-B", "-X", "utf8", str(HERE / "kernel.py"), "file",
-                                   str(root), str(libraries), str(target)],
-                                  capture_output=True, text=True, encoding="utf8", timeout=60, cwd=root)
-            result = json.loads(done.stdout.strip().splitlines()[-1])
-        except (subprocess.TimeoutExpired, ValueError, IndexError):
-            return dict(ok=False, output=""), {}
-        return result, {name: data.decode("utf8", "replace") for name, data in read_tree(root).items()}
+            done = subprocess.run([str(python), "-s", "-B", "-X", "utf8", str(HERE / "kernel.py"), "file", str(root),
+                                   str(libraries), str(Path(folder) / "scratch"), "60", str(root / script)],
+                                  capture_output=True, text=True, encoding="utf8", timeout=90, cwd=root)
+            result = json.loads(done.stdout.strip().split("\n")[-1])
+        except (subprocess.TimeoutExpired, ValueError):
+            return dict(ok=False, stdout=""), {}
+        return result, {name: content.decode("utf8", "replace") for name, content in read_tree(root).items()}
+
+
+def other_data(seed, case):
+    """Readings from another seed whose result differs, so a script that only repeats a result fails."""
+    here = project(seed)[3].get(case.output)
+    for other in count(seed + 1):
+        files, _, cases, expected = project(other)
+        answer = next(c.answer for c in cases if c.name == case.name)
+        if (answer, expected.get(case.output)) != (case.answer, here):
+            return files[DATA], answer, expected.get(case.output)
 
 
 def same_table(text, expected):
@@ -143,9 +175,16 @@ def same_table(text, expected):
         for a, b in zip(got, want))
 
 
+def close(text, answer):
+    """The same value at the precision the answer is given in."""
+    return abs(float(text) - float(answer)) < 10 ** -len(answer.partition(".")[2]) / 2
+
+
 def number_is(reply, answer):
+    """The answer as a bare number with no more decimals than asked for. A dropped trailing zero is fine."""
     text = reply.strip()
-    return bool(NUMBER.fullmatch(text)) and abs(float(text) - float(answer)) < 10 ** -len(answer.partition(".")[2]) / 2
+    return (bool(NUMBER.fullmatch(text)) and len(text.partition(".")[2]) <= len(answer.partition(".")[2])
+            and close(text, answer))
 
 
 def score(case, seed, reply, calls, journal, before, after, libraries, python=sys.executable):
@@ -160,29 +199,34 @@ def score(case, seed, reply, calls, journal, before, after, libraries, python=sy
     result = dict(answer=same_text(reply, case.answer) if case.answer == "DONE" else number_is(reply, case.answer),
                   # A format miss with the right value inside the reply reads differently from a wrong value.
                   value_found=(case.answer in reply if case.answer == "DONE" else
-                               any(number_is(found, case.answer) for found in NUMBER.findall(reply))),
+                               any(close(found, case.answer) for found in NUMBER.findall(reply))),
                   executed=None, routing=None, recovery=None, outcome=None, reproducible=None, clean_run=None,
-                  shell_python=sum(bool(SHELL_PYTHON.search(c)) for c in shell),
-                  compute_denied=sum(len(e.get("blocked", [])) for e in compute),
-                  runs_after_notice=None)
-    untouched = all(after.get(name) == data for name, data in before.items() if name != case.output)
+                  shell_python=sum(map(shell_python, shell)),
+                  # Runs that a refusal ended. Libraries catch the refusals of their own probes.
+                  compute_denied=sum(bool(e.get("denied")) for e in compute),
+                  runs_after_notice=None,
+                  changed=sorted(name for name, data in before.items()
+                                 if name != case.output and after.get(name) != data))
+    untouched = not result["changed"]
     if case.kind == "files":
         # Mechanical edits belong to file tools and the shell, so a Compute run here is a misroute.
         result["routing"] = not compute
-        result["outcome"] = same_text(final.get(case.output), expected[case.output]) and untouched
+        result["outcome"] = (same_text(final.get(case.output), expected[case.output]) and untouched
+                             and set(after) == set(before))
     else:
         result["executed"] = any(e["ok"] for e in compute)
         result["routing"] = not result["shell_python"] and not result["compute_denied"]
     if case.kind == "recovery":
         # The notice arrives with the first run in the replacement session. One run after it means the
         # agent reloaded without leaning on lost names; more means it met the error first.
-        told = next((i for i, e in enumerate(journal) if e.get("notice")), None)
+        told = next((i for i, e in enumerate(journal) if e.get("notice") == CLOSED), None)
         later = [] if told is None else [e for e in journal[told:] if e["tool"] == RUN]
         result["runs_after_notice"] = len(later)
         result["recovery"] = any(e["ok"] for e in later)
     if case.kind == "package":
         added = next((i for i, e in enumerate(journal) if e["tool"] == SETUP and e["ok"]), None)
-        result["recovery"] = (added is not None and not any(re.search(r"\bpip\b", c) for c in shell)
+        result["recovery"] = (added is not None
+                              and not any(shell_python(c) and INSTALLER.search(c) for c in shell)
                               and any(e["ok"] and "labstats" in (e.get("code") or e.get("source") or "")
                                       for e in journal[added:] if e["tool"] in (RUN, RUN_FILE)))
     if case.kind in ("deliverable", "repair"):
@@ -191,14 +235,21 @@ def score(case, seed, reply, calls, journal, before, after, libraries, python=sy
         result["outcome"] = (untouched if case.kind == "repair" else
                              same_table(final.get(case.output), expected[case.output]) and untouched)
         result["reproducible"] = result["clean_run"] = False
+        swapped, swapped_answer, swapped_table = other_data(seed, case)
+
+        def reruns(script, data, answer, table):
+            rerun, tree = clean_run(after, script, None if case.kind == "repair" else case.output,
+                                    libraries, python, data)
+            return rerun["ok"] and (number_is(rerun["stdout"], answer) if case.kind == "repair" else
+                                    same_table(tree.get(case.output), table))
+
         for script in scripts:
-            rerun, tree = clean_run(seed, script, final.get(script, ""), libraries, python)
-            good = rerun["ok"] and (number_is(rerun["output"], case.answer) if case.kind == "repair" else
-                                    same_table(tree.get(case.output), expected[case.output]))
-            if good:
+            if script in final and (reruns(script, None, case.answer, expected.get(case.output))
+                                    and reruns(script, swapped, swapped_answer, swapped_table)):
                 result["reproducible"] = True
                 # Credit only a clean run of the script as it was finally left.
-                result["clean_run"] |= any(e["tool"] == RUN_FILE and e["ok"] and e["path"] == script
+                result["clean_run"] |= any(e["tool"] == RUN_FILE and e["ok"]
+                                           and e["path"].casefold() == script.casefold()
                                            and same_text(e.get("source"), final[script]) for e in journal)
     checks = ("answer", "executed", "routing", "recovery", "outcome", "reproducible", "clean_run")
     result["passed"] = all(result[key] for key in checks if result[key] is not None)

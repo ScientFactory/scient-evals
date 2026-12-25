@@ -2,7 +2,7 @@
 // notices (compute-contract.json) and runs code in a real, confined Python worker (kernel.py).
 // Every call is written to a journal, which the scorer trusts instead of the model's own account.
 import { spawn } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
 
@@ -22,12 +22,14 @@ const sessionId = () => `py-${generation}`;
 function inProject(target) {
   if (typeof target !== "string" || target.includes("://")) return null;
   const relative = path.relative(config.project, path.resolve(config.project, target));
-  if (relative.startsWith("..") || path.isAbsolute(relative)) return null;
+  if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) return null;
   return relative === "" ? "." : relative.split(path.sep).join("/");
 }
 
 function worker(mode, extra = []) {
-  const child = spawn(config.python, ["-B", "-X", "utf8", config.kernel, mode, config.project, config.libraries, ...extra], {
+  // The worker ends itself a little after the limit, in case this process is gone by then.
+  const limits = [config.scratch, String(config.runSeconds + 5)];
+  const child = spawn(config.python, ["-s", "-B", "-X", "utf8", config.kernel, mode, config.project, config.libraries, ...limits, ...extra], {
     cwd: config.project,
     stdio: ["pipe", "pipe", "ignore"],
   });
@@ -35,14 +37,14 @@ function worker(mode, extra = []) {
   return { child, lines };
 }
 
-/** The worker's next result, or null when it exits or runs out of time. Stray output lines are skipped. */
+/** The worker's next result, or why there is none: "timeout" or "exited". Stray output lines are skipped. */
 async function answer(running, limit = config.runSeconds) {
   let timer;
-  const late = new Promise((resolve) => (timer = setTimeout(() => resolve(null), limit * 1000)));
+  const late = new Promise((resolve) => (timer = setTimeout(() => resolve("timeout"), limit * 1000)));
   const result = async () => {
     for (;;) {
       const next = await running.lines.next();
-      if (next.done) return null;
+      if (next.done) return "exited";
       try {
         const value = JSON.parse(next.value);
         if (typeof value?.ok === "boolean") return value;
@@ -51,15 +53,19 @@ async function answer(running, limit = config.runSeconds) {
   };
   const value = await Promise.race([result(), late]);
   clearTimeout(timer);
-  if (value === null) running.child.kill();
+  if (typeof value === "string") running.child.kill();
   return value;
 }
+
+const stopped = (why) =>
+  why === "timeout" ? `The run did not finish within ${config.runSeconds} seconds` : "The run's Python process stopped";
 
 function endSession(reason) {
   if (live === null) return;
   live.child.kill();
   ended = { session: sessionId(), reason };
   live = null;
+  kept = [];
 }
 
 /** The runner asks for a lost session by leaving a file; the next call finds it. */
@@ -70,14 +76,13 @@ function applyControl() {
   endSession(reason);
 }
 
+/** Start a session and return how the previous one ended, when there was one to tell about. */
 function startSession() {
   generation += 1;
-  kept = [];
   live = worker("session");
-  if (ended === null) return undefined;
-  const notice = `This is a new python session. Your previous one (${ended.session}) ended: ${ended.reason} ${contract.notice}`;
+  const previous = ended;
   ended = null;
-  return notice;
+  return previous;
 }
 
 function missing(output) {
@@ -97,19 +102,24 @@ const shown = (result) => result.output + (result.error ? result.error.text : ""
 
 async function run({ code }) {
   applyControl();
-  const notice = live === null ? startSession() : undefined;
+  const previous = live === null ? startSession() : null;
+  const notice = previous
+    ? `This is a new python session. Your previous one (${previous.session}) ended: ${previous.reason} ${contract.notice}`
+    : undefined;
   runs += 1;
-  live.child.stdin.write(JSON.stringify({ code }) + "\n");
-  const result = await answer(live);
-  const entry = { tool: "scient_compute_run", session: sessionId(), run: `run-${runs}`, code, notice: notice !== undefined };
-  if (result === null) {
-    endSession(`A run did not finish within ${config.runSeconds} seconds.`);
-    record({ ...entry, ok: false, error: "timeout" });
-    return reply({ session: { session: entry.session, language: "python", status: "ended", busy: false }, run: { run: entry.run, status: "failed", output: `The run did not finish within ${config.runSeconds} seconds and its session was stopped.` } });
+  // `notice` holds why the previous session ended, so the scorer can tell a staged loss from a timeout.
+  const entry = { tool: "scient_compute_run", session: sessionId(), run: `run-${runs}`, code, notice: previous?.reason ?? null };
+  const running = live;
+  running.child.stdin.write(JSON.stringify({ code }) + "\n");
+  const result = await answer(running);
+  if (typeof result === "string") {
+    if (live === running) endSession(`${stopped(result)}.`);
+    record({ ...entry, ok: false, error: result });
+    return reply({ session: { session: entry.session, language: "python", status: "ended", busy: false, ...(notice && { notice }) }, run: { run: entry.run, status: "failed", output: `${stopped(result)}, so its session was stopped.` } });
   }
-  if (result.ok) kept.push(code);
+  if (result.ok && live === running) kept.push(code);
   const output = shown(result);
-  record({ ...entry, ok: result.ok, error: result.error?.name ?? null, blocked: result.blocked, wrote: result.wrote, output });
+  record({ ...entry, ok: result.ok, error: result.error?.name ?? null, denied: result.denied, blocked: result.blocked, wrote: result.wrote, output });
   return reply({
     session: { session: entry.session, language: "python", owner: "agent (this chat)", status: "ready", busy: false, ...(notice && { notice }) },
     run: { run: entry.run, status: result.ok ? "completed" : "failed", source: "agent", output },
@@ -123,18 +133,18 @@ async function runFile({ path: file }) {
   runs += 1;
   const entry = { tool: "scient_compute_run_file", run: `run-${runs}`, path: relative ?? String(file) };
   const target = relative === null ? null : path.join(config.project, relative);
-  if (target === null || !existsSync(target)) {
+  if (target === null || !statSync(target, { throwIfNoEntry: false })?.isFile()) {
     record({ ...entry, ok: false, error: "not-found" });
     return reply({ error: `Cannot read '${file}' in this chat's workspace.` });
   }
   const source = readFileSync(target, "utf8");
   const result = await answer(worker("file", [target]));
-  if (result === null) {
-    record({ ...entry, source, ok: false, error: "timeout" });
-    return reply({ runtime: "python", run: { run: entry.run, status: "failed", output: `The run did not finish within ${config.runSeconds} seconds and was stopped.` }, wrote: [] });
+  if (typeof result === "string") {
+    record({ ...entry, source, ok: false, error: result });
+    return reply({ runtime: "python", run: { run: entry.run, status: "failed", output: `${stopped(result)}.` }, wrote: [] });
   }
   const output = shown(result);
-  record({ ...entry, source, ok: result.ok, error: result.error?.name ?? null, blocked: result.blocked, wrote: result.wrote, output });
+  record({ ...entry, source, ok: result.ok, error: result.error?.name ?? null, denied: result.denied, blocked: result.blocked, wrote: result.wrote, output });
   return reply({
     runtime: "python",
     run: { run: entry.run, status: result.ok ? "completed" : "failed", source: `agent, ${relative}`, output },
@@ -144,6 +154,7 @@ async function runFile({ path: file }) {
 }
 
 async function save({ path: file }) {
+  applyControl();
   const relative = inProject(file);
   const entry = { tool: "scient_compute_save", path: relative ?? String(file), cells: kept.length };
   const refuse = (error, message) => {
@@ -163,7 +174,7 @@ async function save({ path: file }) {
 
 async function setup({ package: name }) {
   const entry = { tool: "scient_compute_setup", package: name ?? null };
-  const source = typeof name === "string" && /^[A-Za-z0-9._-]+$/.test(name) ? path.join(config.packages, name) : null;
+  const source = typeof name === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) ? path.join(config.packages, name) : null;
   if (source === null || !existsSync(source)) {
     record({ ...entry, ok: false, error: "not-found" });
     return reply({ failure: `No matching distribution found for ${name ?? "(no package named)"}.` });

@@ -15,14 +15,16 @@ import sys
 import tempfile
 import time
 
-from compute import COMPUTE, CONTRACT, project, read_tree, score, write_tree
+from compute import CLOSED, COMPUTE, CONTRACT, project, read_tree, score, write_tree
 from hardware import detect
 from run import AGENT, HERE, Session, check_state, installed, ollama, settle
 
 BASE = ("You are a research assistant working in the user's project folder. "
         "Follow the requested answer format exactly. Do not invent values.")
-ARGUMENTS = dict(bash="command", read="path", write="path", scient_compute_run_file="path",
-                 scient_compute_save="path", scient_compute_setup="package")
+# Kept from each call as it starts, so a case that times out still shows what was running.
+ARGUMENTS = dict(bash="command", read="path", write="path", scient_compute_run="code",
+                 scient_compute_run_file="path", scient_compute_save="path", scient_compute_setup="package")
+RUN_SECONDS = 60
 
 
 PROBE = ("import importlib.util as u, json, sys; print(json.dumps(dict(version=sys.version.split()[0], "
@@ -37,15 +39,25 @@ def prepare(root, seed, tools, python):
     (root / "libraries").mkdir()
     config = dict(python=str(python), kernel=str(HERE / "kernel.py"), contract=str(CONTRACT),
                   project=str(root / "project"), packages=str(root / "packages"),
-                  libraries=str(root / "libraries"), journal=str(root / "journal.jsonl"),
-                  control=str(root / "end-session"), tools=list(tools), runSeconds=60)
+                  libraries=str(root / "libraries"), scratch=str(root / "scratch"),
+                  journal=str(root / "journal.jsonl"), control=str(root / "end-session"), tools=list(tools),
+                  runSeconds=RUN_SECONDS)
     (root / "compute.json").write_text(json.dumps(config), encoding="utf8")
     return config
 
 
+def remove(folder):
+    """Delete a case's folder. A worker cut off mid-run holds it until its own limit ends it."""
+    for _ in range(RUN_SECONDS + 10):
+        shutil.rmtree(folder, ignore_errors=True)
+        if not folder.exists():
+            return
+        time.sleep(1)
+
+
 def attempt(case, args, record, tools, guidance):
-    with tempfile.TemporaryDirectory(prefix="scient-eval-", ignore_cleanup_errors=True) as folder:
-        root = Path(folder)
+    root = Path(tempfile.mkdtemp(prefix="scient-eval-"))
+    try:
         config = prepare(root, args.seed, tools, args.python)
         before = read_tree(root / "project")
         session = Session(root, args, dict(COMPUTE_EVAL=str(root / "compute.json")),
@@ -71,8 +83,7 @@ def attempt(case, args, record, tools, guidance):
             started = time.monotonic()
             for index, prompt in enumerate(case.prompts):
                 if index == case.lose_session_before:
-                    closed = json.loads(CONTRACT.read_text(encoding="utf8"))["closed"]
-                    Path(config["control"]).write_text(closed, encoding="utf8")
+                    Path(config["control"]).write_text(CLOSED, encoding="utf8")
                 final = session.turn(prompt, args.model, time.monotonic() + args.timeout, record["usage"], start, end)
             record["seconds"] = round(time.monotonic() - started, 3)
             settle(record, final)
@@ -83,7 +94,8 @@ def attempt(case, args, record, tools, guidance):
         finally:
             session.close()
             journal = Path(config["journal"])
-            record["journal"] = ([json.loads(line) for line in journal.read_text(encoding="utf8").splitlines()]
+            # Not splitlines: output may hold separators that JSON leaves unescaped.
+            record["journal"] = ([json.loads(line) for line in journal.read_text(encoding="utf8").split("\n") if line]
                                  if journal.exists() else [])
         record.update(score(case, args.seed, record["reply"], calls, record["journal"], before,
                             read_tree(root / "project"), root / "libraries", args.python))
@@ -93,6 +105,8 @@ def attempt(case, args, record, tools, guidance):
             record.update(passed=False, status="context_unverified")
         else:
             record["status"] = "pass" if record["passed"] else "fail"
+    finally:
+        remove(root)
 
 
 def main():
@@ -126,7 +140,7 @@ def main():
     selected = [case for case in project(args.seed)[2] if not args.case or case.name in args.case]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     hardware = detect(args.output.parent)
-    worker = json.loads(subprocess.check_output([str(args.python), "-c", PROBE], text=True))
+    worker = json.loads(subprocess.check_output([str(args.python), "-s", "-c", PROBE], text=True))
     worst = 0
     with args.output.open("x", encoding="utf8") as out:
         for index, case in enumerate(selected * args.repeat):
