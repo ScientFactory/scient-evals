@@ -1,7 +1,13 @@
-"""Prepare an independent desktop project. Keep prompts and scoring keys outside."""
-import argparse
-from pathlib import Path
+"""Prepare an independent desktop project, or check one a Compute trial left behind.
 
+Keep prompts and scoring keys outside the project folder.
+"""
+import argparse
+import json
+from pathlib import Path
+import tempfile
+
+import compute
 from study import study
 
 
@@ -28,9 +34,56 @@ def export(root, seed):
     return project
 
 
+def export_compute(root, seed):
+    """The Compute cases as a real project. The made-up package case needs the stand-in, so it stays out."""
+    files, _, cases, _ = compute.project(seed)
+    root.mkdir(parents=True, exist_ok=False)
+    compute.write_tree(root / "project", files)
+    instructions = [
+        "Open only the project subfolder in a disposable desktop test environment.",
+        "Use a fresh copy of the project and a new conversation for each case. Keep this sheet outside it.",
+        "Record the provider and model. Afterwards save the reply and, from Compute's history, each run's",
+        "code, status and whether it was a snippet or a saved script run from a clean start.",
+        "Then check the finished copy: python -B runners/scient-agent/desktop.py --check DIRECTORY --case NAME",
+    ]
+    for case in cases:
+        if case.kind == "package":
+            continue
+        instructions.extend(["", case.name])
+        for index, prompt in enumerate(case.prompts):
+            if index == case.lose_session_before:
+                instructions.append("(Stop this chat's Python session in the Compute panel, then send the next prompt.)")
+            instructions.append(prompt)
+    (root / "prompts.txt").write_text("\n".join(instructions) + "\n", encoding="utf8", newline="\n")
+    return root / "project"
+
+
+def check(root, seed, name, reply):
+    """Score what a finished project can show. Which tool ran what comes from Compute's history."""
+    case = next(case for case in compute.project(seed)[2] if case.name == name)
+    with tempfile.TemporaryDirectory(prefix="scient-eval-") as folder:
+        start = Path(folder) / "project"
+        compute.write_tree(start, compute.project(seed)[0])
+        result = compute.score(case, seed, reply or "", [], [], compute.read_tree(start),
+                               compute.read_tree(root / "project"), Path(folder) / "libraries")
+    shown = {key: result[key] for key in ("outcome", "reproducible")}
+    if reply is not None:
+        shown["answer"] = result["answer"]
+    return shown
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--seed", type=int, default=24)
+    parser.add_argument("--suite", choices=["study", "compute"], default="study")
+    parser.add_argument("--check", action="store_true", help="Check a finished Compute trial instead of exporting")
+    parser.add_argument("--case", choices=[case.name for case in compute.project(0)[2]])
+    parser.add_argument("--reply", help="The agent's final reply, to check its answer too")
     args = parser.parse_args()
-    print(export(args.directory, args.seed))
+    if args.check and not args.case:
+        parser.error("--check needs --case")
+    if args.check:
+        print(json.dumps(check(args.directory, args.seed, args.case, args.reply)))
+    else:
+        print((export_compute if args.suite == "compute" else export)(args.directory, args.seed))

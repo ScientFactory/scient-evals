@@ -4,7 +4,7 @@ Private, reproducible tests of local models through Scient Agent. This repositor
 
 ## First run on Windows or macOS
 
-Clone the repository and run the checks with Python 3.10 or later. The tests use the standard library, run offline and require no model downloads. Use `python3` on systems where that is the Python 3 command.
+Clone the repository and run the checks with Python 3.10 or later. The tests use the standard library, run offline and require no model downloads. One Compute test also needs Node and is skipped without it. Use `python3` on systems where that is the Python 3 command.
 
 ```sh
 git clone https://github.com/ScientFactory/scient-evals.git
@@ -32,6 +32,7 @@ Choose a new output path for each run. A correct fact with extra wording can fai
 | What would qualify a model for a task? | [Proposed evaluation method](docs/model-evaluation-methodology.md) |
 | How do I run the agent and desktop trials? | [Runner](runners/scient-agent/README.md), [sample project](fixtures/study-v1/project/) and [separate prompts](fixtures/study-v1/prompts.txt) |
 | What actually happened? | [Windows pilot](reports/local-agent-evaluation-2026-12-24.md) and [sanitized attempts](results/windows-pilot-2026-12-24.jsonl) |
+| Does an agent use Compute the way Desktop asks? | [Compute behavior cases](runners/scient-agent/README.md#compute-behavior-cases) and [sample project](fixtures/compute-v1/) |
 | How did the same Qwen3 4B build perform on two machines? | [Windows and Mac comparison](reports/qwen3-4b-2026-12-24.md) and [18 attempts](results/qwen3-4b-2026-12-24.jsonl) |
 
 ## Comparing machines

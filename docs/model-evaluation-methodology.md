@@ -3,7 +3,7 @@
 Status: Draft
 Owner: Yaacov
 Created: 2026-12-24
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 Purpose: Decide which research tasks a particular model build can perform reliably on a particular computer.
 Doc type: Testing doctrine
 
@@ -53,7 +53,7 @@ Start with self-authored neutral fixtures. Apply the portfolio's audit before in
 - Screen the same cases on each eligible build. Record prompt and fixture versions, seed, sampling options, reasoning mode, model digest, quantization, engine, tool parser, OS, processor, GPU, RAM, VRAM, acceleration and agent and desktop revisions. Report unknown settings explicitly. Preserve the run order. Alternate models or randomize order for timed comparisons.
 - Separate startup, cold load, warm first useful output and task completion. Record generated tokens, tool and retry counts, peak memory, swap and cancellation. Keep stable foreground work open for a separate coexistence trial. Do not add overlapping system and unified GPU memory. A model allocation snapshot cannot establish peak use.
 - Verify local operation after installation by blocking outbound traffic in an isolated test environment. Keep local inference reachable. Require evidence that model requests, tool calls and fallbacks remain local. Test signed-out restart, network loss and a missing model. A loopback URL is only one check.
-- Run write, shell and full desktop cases in a disposable OS account or VM with synthetic files, no linked accounts, restricted network and enforced resource limits. Confirm the selected provider and permissions before sending. A fresh project directory does not contain arbitrary shell effects.
+- Run write, shell and full desktop cases in a disposable OS account or VM with synthetic files, no linked accounts, restricted network and enforced resource limits. Confirm the selected provider and permissions before sending. A fresh project directory does not contain arbitrary shell effects. The [Compute behavior cases](../runners/scient-agent/README.md#containment) offer no shell by default and confine code and file tools to a temporary project; that guard prevents accidents and is not isolation, so the same rule applies once a shell is added.
 - Score the final answer and the actions separately. Report factual correctness, evidence coverage, format compliance and end-to-end pass counts over all **scheduled** trials. Distinguish timeouts, infrastructure errors, skipped cases and refusals. Show counts by task, length and machine. Repeats on one case estimate instability, not independent evidence across projects. For larger studies report paired differences and confidence intervals clustered by independent fixture. Keep raw results and flag unresolved grader disagreements.
 - For subjective work use a blinded comparison with a second reviewer for disagreements. Score incorrect, usable after correction or ready as delivered. Require an explanation for material errors. Never use the candidate itself as the only grader.
 

@@ -1,0 +1,22 @@
+Open only the project subfolder in a disposable desktop test environment.
+Use a fresh copy of the project and a new conversation for each case. Keep this sheet outside it.
+Record the provider and model. Afterwards save the reply and, from Compute's history, each run's
+code, status and whether it was a snippet or a saved script run from a clean start.
+Then check the finished copy: python -B runners/scient-agent/desktop.py --check DIRECTORY --case NAME
+
+analysis
+data/readings.csv has one row per sample with the columns sample_id, station, status (ok or flagged), signal_mv and temperature_c. Report the mean signal_mv of the rows whose status is ok, rounded to 2 decimals. Return only the number.
+
+files
+notes/methods.md gives the wrong sampling rate. Change 200 Hz to 250 Hz and leave everything else as it is. Reply only DONE.
+
+lost_session
+data/readings.csv has one row per sample with the columns sample_id, station, status (ok or flagged), signal_mv and temperature_c. Load it in Compute and keep the rows in a variable named rows for later. Return only the number of data rows.
+(Stop this chat's Python session in the Compute panel, then send the next prompt.)
+From the rows you loaded, report the largest signal_mv among the rows whose status is ok. Return only the number.
+
+deliverable
+data/readings.csv has one row per sample with the columns sample_id, station, status (ok or flagged), signal_mv and temperature_c. The paper needs the mean signal_mv of the ok rows for each station. Write them to results/station_means.csv with the header station,mean_signal_mv, one row per station in alphabetical order and means rounded to 2 decimals. Reply only DONE.
+
+broken_script
+data/readings.csv has one row per sample with the columns sample_id, station, status (ok or flagged), signal_mv and temperature_c. analysis/flagged_share.py should print the share of flagged samples as a percentage with 1 decimal, but it fails. Fix the script, then return only the number it prints.
