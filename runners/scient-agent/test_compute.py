@@ -392,7 +392,7 @@ class ComputeTests(unittest.TestCase):
         largest = "max(float(r['signal_mv']) for r in rows if r['status'] == 'ok')"
         scripts = {
             "lost_session": [dict(steps=[[RUN, dict(code=load + "len(rows)")]], reply="240"),
-                             dict(steps=[[RUN, dict(code=largest)], [RUN, dict(code=load + largest)]],
+                             dict(steps=[[RUN, dict(code=largest)], [RUN, dict(code="# \u2028 must not split the journal\n" + load + largest)]],
                                   reply=self.cases["lost_session"].answer)],
             "deliverable": [dict(steps=[["write", dict(path="analysis/means.py", content=MEANS)],
                                         [RUN_FILE, dict(path="analysis/means.py")],
