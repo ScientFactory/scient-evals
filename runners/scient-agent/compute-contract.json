@@ -23,7 +23,8 @@
     "file": "The file, relative to the project root.",
     "save": "The new file, relative to the project root. An existing file is refused.",
     "package": "As pip names it (scikit-learn for sklearn), no version.",
-    "session": "From scient_compute_sessions or an earlier run."
+    "session": "From scient_compute_sessions or an earlier run.",
+    "fileSession": "Run it in this live session instead, using and keeping its variables."
   },
   "notice": "Variables, imports and data held in memory are gone; files on disk are unchanged. Re-run your setup code before using names from earlier runs.",
   "closed": "Closed to make room for another session.",

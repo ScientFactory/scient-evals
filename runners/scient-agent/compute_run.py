@@ -7,7 +7,6 @@ to that project as a second line of defence, and no shell is offered unless --sh
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import platform
 import shutil
@@ -16,7 +15,8 @@ import sys
 import tempfile
 import time
 
-from compute import CLOSED, COMPUTE, CONTRACT, project, read_tree, score, stage_worker, worker_env, write_tree
+from compute import (CLOSED, COMPUTE, CONTRACT, WATCH, interpreter, project, read_tree, score, stage_worker,
+                     worker_env, write_tree)
 from hardware import detect
 from run import AGENT, HERE, Session, check_state, installed, ollama, settle
 
@@ -45,7 +45,8 @@ def prepare(root, seed, tools, python):
                   project=str(root / "project"), packages=str(root / "packages"),
                   libraries=str(root / "libraries"), scratch=str(root / "scratch"),
                   env=worker_env(root / "scratch"), journal=str(root / "journal.jsonl"),
-                  control=str(root / "end-session"), tools=list(tools), runSeconds=RUN_SECONDS)
+                  control=str(root / "end-session"), tools=list(tools), runSeconds=RUN_SECONDS,
+                  watch=[WATCH])
     (root / "compute.json").write_text(json.dumps(config), encoding="utf8")
     return config
 
@@ -67,7 +68,7 @@ def attempt(case, args, record, tools, guidance):
         before = read_tree(root / "project")
         session = Session(root, args, dict(COMPUTE_EVAL=str(root / "compute.json")),
                           extension=HERE / "compute.mjs", tools=tools, system=BASE, append=guidance)
-        calls, replies = record["calls"], record["replies"]
+        calls, replies, stops = record["calls"], record["replies"], record.setdefault("stops", [])
 
         def start(event):
             key = ARGUMENTS.get(event["toolName"])
@@ -91,6 +92,7 @@ def attempt(case, args, record, tools, guidance):
                     Path(config["control"]).write_text(CLOSED, encoding="utf8")
                 final = session.turn(prompt, args.model, time.monotonic() + args.timeout, record["usage"], start, end)
                 replies.append("".join(part["text"] for part in final["content"] if part["type"] == "text"))
+                stops.append(final["stopReason"])
             record["seconds"] = round(time.monotonic() - started, 3)
             settle(record, final)
             # A request larger than the loaded allocation cannot have been read whole, whatever the catalog says.
@@ -105,7 +107,7 @@ def attempt(case, args, record, tools, guidance):
                                  if journal.exists() else [])
         record.update(score(case, args.seed, replies, calls, record["journal"], before,
                             root / "project", root / "libraries", args.python))
-        if record["stop"] != "stop":
+        if any(stop != "stop" for stop in stops):  # a reply cut short at any prompt, not only the last
             record.update(passed=False, status="incomplete")
         elif (not record["loaded_context"] or record["loaded_context"] < args.min_context
               or record["context_overrun"]):
@@ -138,11 +140,10 @@ def main():
     args = parser.parse_args()
     if min(args.repeat, args.timeout, args.min_context) < 1 or not (args.bun or args.binary):
         parser.error("Use positive limits and provide a Scient Agent executable or Bun")
-    # Absolute, because the worker starts in another folder. Not resolved: a venv's python may be a link.
-    found = shutil.which(str(args.python))
+    found = interpreter(args.python)  # absolute, because the worker starts in another folder
     if not found:
         parser.error(f"No Python interpreter at {args.python}")
-    args.python = Path(os.path.abspath(found))
+    args.python = found
     model = installed(args.model)
     version = ollama("version")["version"]
     revision = (hashlib.sha256(args.binary.read_bytes()).hexdigest() if args.binary else

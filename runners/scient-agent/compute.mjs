@@ -4,8 +4,8 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync,
-  statSync, writeFileSync,
+  appendFileSync, closeSync, cpSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync,
+  readSync, realpathSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -13,7 +13,7 @@ import { createInterface } from "node:readline";
 const config = JSON.parse(readFileSync(process.env.COMPUTE_EVAL, "utf8"));
 const contract = JSON.parse(readFileSync(config.contract, "utf8"));
 const FILE_TOOLS = new Set(["read", "write"]);
-const LARGE = 5_000_000; // as in compute.py: a larger file is stood in for by its size
+const FILES = 2000; // as in compute.py: a project with more files than this is not snapshotted
 const resolveLinks = realpathSync.native ?? realpathSync;
 
 let live = null;
@@ -21,6 +21,7 @@ let generation = 0;
 let runs = 0;
 let ended = null;
 let kept = [];
+const reasons = new Map(); // why each ended session ended, by id
 
 const record = (entry) => appendFileSync(config.journal, JSON.stringify(entry) + "\n");
 const sessionId = () => `py-${generation}`;
@@ -42,10 +43,19 @@ function real(target) {
 
 const PROJECT = real(config.project);
 
+/**
+ * Spellings the agent's file tools rewrite after this check (path-utils.ts): a leading ~, @ or :,
+ * file: URLs, the \\?\ prefix, unusual spaces, and names Windows trims. They are refused outright,
+ * because the path that would be checked is not the path that would be opened.
+ */
+function rewritten(target) {
+  return /^\s*[~@:]|^\s*file:|^\\\\\?|:\/\/|[\u0000-\u001f\u00a0\u1680\u2000-\u200f\u2028\u2029\u202f\u205f\u3000\ufeff]/i.test(target)
+    || target.split(/[\\/]/).some((part) => /[ .]$/.test(part) && part !== "." && part !== "..");
+}
+
 /** The project-relative path as the file system spells it, or null when it leads anywhere else. */
 function inProject(target) {
-  // The agent's file tools expand a leading ~ or @ after this check, so those are refused outright.
-  if (typeof target !== "string" || target.includes("://") || /^\s*[~@]/.test(target)) return null;
+  if (typeof target !== "string" || rewritten(target)) return null;
   const full = real(path.resolve(PROJECT, target));
   if (full === null) return null;
   const relative = path.relative(PROJECT, full);
@@ -53,17 +63,38 @@ function inProject(target) {
   return relative === "" ? "." : relative.split(path.sep).join("/");
 }
 
-/** A digest of every project file, so the scorer can tell whether anything a run read changed later. */
-function snapshot(folder = PROJECT, prefix = "", state = {}) {
-  for (const item of readdirSync(folder, { withFileTypes: true })) {
-    if (item.name === "__pycache__" || Object.keys(state).length >= 2000) continue;
-    const full = path.join(folder, item.name);
-    if (item.isDirectory()) snapshot(full, `${prefix}${item.name}/`, state);
-    else if (item.isFile()) {
-      const size = statSync(full).size;
-      const content = size > LARGE ? `large file: ${size} bytes` : readFileSync(full);
-      state[prefix + item.name] = createHash("sha256").update(content).digest("hex");
+function digest(file) {
+  const hash = createHash("sha256");
+  const chunk = Buffer.alloc(1 << 20);
+  const handle = openSync(file, "r");
+  try {
+    for (let read; (read = readSync(handle, chunk, 0, chunk.length, null)) > 0; ) hash.update(chunk.subarray(0, read));
+  } finally {
+    closeSync(handle);
+  }
+  return hash.digest("hex");
+}
+
+/**
+ * The digest of every project file, so the scorer can tell what a run started from and left behind.
+ * Links and __pycache__ are left out, as in compute.py. Null when the project is too large to vouch for.
+ */
+function snapshot() {
+  const state = {};
+  const walk = (folder, prefix) => {
+    for (const item of readdirSync(folder, { withFileTypes: true })) {
+      if (item.name === "__pycache__" || item.isSymbolicLink()) continue;
+      if (item.isDirectory()) walk(path.join(folder, item.name), `${prefix}${item.name}/`);
+      else if (item.isFile()) {
+        if (Object.keys(state).length >= FILES) throw new RangeError("too many files");
+        state[prefix + item.name] = digest(path.join(folder, item.name));
+      }
     }
+  };
+  try {
+    walk(PROJECT, "");
+  } catch {
+    return null;
   }
   return state;
 }
@@ -106,6 +137,7 @@ const stopped = (why) =>
 function endSession(reason) {
   if (live === null) return;
   live.child.kill();
+  reasons.set(sessionId(), reason);
   ended = { session: sessionId(), reason };
   live = null;
   kept = [];
@@ -142,15 +174,36 @@ function missing(output) {
   };
 }
 
+/**
+ * Why a session the agent named cannot be used, in Desktop's words, or null when it can. Naming a
+ * session is a choice: its end is reported instead of quietly starting another.
+ */
+function unusable(session) {
+  if (session === undefined || (live !== null && session === sessionId())) return null;
+  if (reasons.has(session)) {
+    return `Session '${session}' ended: ${reasons.get(session)} Its variables are gone; files on disk are unchanged. Omit session to run code in this chat's own session, which starts when needed, or a saved script from a clean start.`;
+  }
+  const listed = live === null ? "No session is live." : `Live sessions: '${sessionId()}' (python, agent (this chat)).`;
+  return `There is no session '${session}' in this chat's workspace. ${listed} Omit session to use this chat's own session, which starts when needed.`;
+}
+
 const reply = (value) => ({ content: [{ type: "text", text: JSON.stringify(value) }], details: value });
 const shown = (result) => result.output + (result.error ? result.error.text : "");
 const outcome = (result) => ({
   ok: result.ok, error: result.error?.name ?? null, denied: result.denied, blocked: result.blocked,
-  wrote: result.wrote, output: shown(result), stdout: result.stdout,
+  wrote: result.wrote, rewrote: result.rewrote, read: result.read, events: result.events,
+  output: shown(result), stdout: result.stdout,
+  ...(result.watched && { watched: result.watched }),
 });
+const request = (code) => JSON.stringify({ code, watch: config.watch ?? [] }) + "\n";
 
-async function run({ code }) {
+async function run({ code, session }) {
   applyControl();
+  const refused = unusable(session);
+  if (refused !== null) {
+    record({ tool: "scient_compute_run", ok: false, error: "no-session", named: String(session), code });
+    return reply({ error: refused });
+  }
   const previous = live === null ? startSession() : null;
   const notice = previous
     ? `This is a new python session. Your previous one (${previous.session}) ended: ${previous.reason} ${contract.notice}`
@@ -158,7 +211,7 @@ async function run({ code }) {
   runs += 1;
   const entry = { tool: "scient_compute_run", session: sessionId(), run: `run-${runs}`, code, notice: previous?.reason ?? null };
   const running = live;
-  running.child.stdin.write(JSON.stringify({ code }) + "\n");
+  running.child.stdin.write(request(code));
   const result = await answer(running);
   if (typeof result === "string") {
     if (live === running) endSession(`${stopped(result)}.`);
@@ -181,31 +234,38 @@ async function runFile({ path: file, session }) {
   applyControl();
   const relative = inProject(file);
   runs += 1;
-  const entry = { tool: "scient_compute_run_file", run: `run-${runs}`, path: relative ?? String(file), mode: session ? "session" : "clean" };
+  const stateful = session !== undefined;
+  const entry = {
+    tool: "scient_compute_run_file", run: `run-${runs}`, path: relative ?? String(file),
+    mode: stateful ? "session" : "clean", ...(stateful && { session: String(session) }),
+  };
   const target = relative === null ? null : path.join(PROJECT, relative);
   if (target === null || !statSync(target, { throwIfNoEntry: false })?.isFile()) {
     record({ ...entry, ok: false, error: "not-found" });
     return reply({ error: `Cannot read '${file}' in this chat's workspace.` });
   }
   const source = readFileSync(target, "utf8");
-  if (session && (live === null || session !== sessionId())) {
+  const refused = unusable(session);
+  if (refused !== null) {
     record({ ...entry, source, ok: false, error: "no-session" });
-    return reply({ error: `Session '${session}' is not running. Omit session to run the file from a clean start.` });
+    return reply({ error: refused });
   }
-  const running = session ? live : worker("file", [target]);
-  if (session) running.child.stdin.write(JSON.stringify({ code: source }) + "\n");
+  // What the run started from, so credit goes only to the code and inputs that actually ran.
+  const before = snapshot();
+  const running = stateful ? live : worker("file", [target]);
+  if (stateful) running.child.stdin.write(request(source));
   const result = await answer(running);
-  if (!session) running.child.kill();
+  if (!stateful) running.child.kill();
   if (typeof result === "string") {
-    if (session && live === running) endSession(`${stopped(result)}.`);
+    if (stateful && live === running) endSession(`${stopped(result)}.`);
     record({ ...entry, source, ok: false, error: result });
     return reply({ runtime: "python", run: { run: entry.run, status: "failed", output: `${stopped(result)}.` }, wrote: [] });
   }
   const done = outcome(result);
-  record({ ...entry, source, ...done, state: snapshot() });
+  record({ ...entry, source, ...done, before, state: snapshot() });
   return reply({
     runtime: "python",
-    ...(session && { session: { session, language: "python", status: "ready", busy: false } }),
+    ...(stateful && { session: { session, language: "python", status: "ready", busy: false } }),
     run: { run: entry.run, status: result.ok ? "completed" : "failed", source: `agent, ${relative}`, output: done.output },
     ...(missing(done.output) && { missing: missing(done.output) }),
     wrote: result.wrote,
@@ -232,6 +292,7 @@ async function save({ path: file }) {
 }
 
 async function setup({ package: name }) {
+  applyControl();
   const entry = { tool: "scient_compute_setup", package: name ?? null };
   const source = typeof name === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) ? path.join(config.packages, name) : null;
   if (source === null || !existsSync(source)) {
@@ -240,12 +301,13 @@ async function setup({ package: name }) {
   }
   cpSync(source, config.libraries, { recursive: true });
   record({ ...entry, ok: true });
-  return reply({ added: { package: name, session: sessionId(), where: "beside this Python", manifest: null } });
+  return reply({ added: { package: name, session: live === null ? null : sessionId(), where: "beside this Python", manifest: null } });
 }
 
 export default function (pi) {
   const z = pi.zod;
   const session = z.string().optional().describe(contract.parameters.session);
+  const fileSession = z.string().optional().describe(contract.parameters.fileSession);
   pi.on("tool_call", async (event) => {
     const reason = !config.tools.includes(event.toolName)
       ? "This tool is not part of the evaluation."
@@ -260,7 +322,7 @@ export default function (pi) {
     pi.registerTool({ name, label, description: contract.tools[name], parameters: z.object(parameters), execute: (id, input) => execute(input) });
   tool("scient_compute_run", "Run code in Scient Compute", { code: z.string().min(1), session }, run);
   tool("scient_compute_run_file", "Run a project file in Scient Compute",
-    { path: z.string().min(1).describe(contract.parameters.file), publish: z.boolean().optional(), session }, runFile);
+    { path: z.string().min(1).describe(contract.parameters.file), publish: z.boolean().optional(), session: fileSession }, runFile);
   tool("scient_compute_save", "Save Compute work as a project file",
     { path: z.string().min(1).describe(contract.parameters.save), session }, save);
   tool("scient_compute_setup", "Set up Python packages",

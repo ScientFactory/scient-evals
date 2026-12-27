@@ -63,6 +63,9 @@ def export_compute(root, seed):
 
 def check(root, seed, name, reply, python=sys.executable):
     """Score what a finished project can show. Which tool ran what comes from Compute's history."""
+    python = compute.interpreter(python)
+    if python is None:
+        raise FileNotFoundError("No Python interpreter for the check's reruns.")
     case = next(case for case in compute.project(seed)[2] if case.name == name)
     if not (root / "project").is_dir():
         raise FileNotFoundError(f"{root} has no project folder. Give the folder that holds project and prompts.txt.")

@@ -1,6 +1,7 @@
 """Python worker behind the evaluation's Compute stand-in: a kept session or one clean file run.
 
     kernel.py session PROJECT LIBRARIES SCRATCH SECONDS    one JSON request per stdin line, one JSON result per stdout line
+                                                           a request is {"code": ..., "watch": [names]}
     kernel.py file PROJECT LIBRARIES SCRATCH SECONDS PATH  run PATH from a clean start and print one JSON result
 
 Code may write only inside PROJECT (and SCRATCH, where temporary files go), and the usual ways to
@@ -8,13 +9,20 @@ start a program or open a network connection are refused. A run that outlasts SE
 process, and the process ends with its last run whatever threads the code left behind. The guard is
 an audit hook: it prevents accidents by the evaluated model, and is not a security boundary. Run
 the worker from a folder of its own (compute.stage_worker), so the code cannot import the scorer.
+
+Each result also says what the run did, for the scorer: project files it opened to read (`read`),
+changed (`wrote`) or wrote afresh (`rewrote`), `scient_eval.*` audit events raised by the
+evaluation's own package (`events`), and the length of each watched session variable afterwards
+(`watched`).
 """
 import ast
 import contextlib
+import gc
 import importlib
 import io
 import json
 import linecache
+import math
 import os
 import runpy
 import sys
@@ -33,6 +41,12 @@ CHANGES = ("os.remove", "os.rename", "os.mkdir", "os.rmdir", "os.chmod", "os.cho
            "shutil.copymode", "shutil.copystat", "shutil.copytree")
 # A link is checked at both ends: one that leads outside would carry later writes out with it.
 TARGET_SECOND = ("shutil.copyfile", "shutil.copymode", "shutil.copystat", "shutil.copytree")
+# Kept inside the project like any change, but not reported as writing: they put no content in a file.
+METADATA = ("os.chmod", "os.chown", "os.utime", "shutil.copymode", "shutil.copystat")
+# These put a whole new content at their target, as opening a file to truncate it does.
+REPLACES = ("os.rename", "shutil.move", "shutil.copyfile")
+OWN = "scient_eval."
+LISTED = 200
 WRITE = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
 
 
@@ -43,7 +57,13 @@ def under(full, folder):
 class Guard:
     def __init__(self, project, scratch):
         self.project, self.scratch = os.path.realpath(project), os.path.realpath(scratch)
-        self.blocked, self.wrote, self.raised = [], set(), []
+        self.near = os.path.normcase(self.project)
+        self.start()
+
+    def start(self):
+        """Forget the last run's record."""
+        self.blocked, self.raised, self.events = [], [], []
+        self.wrote, self.rewrote, self.read = set(), set(), set()
 
     def inside(self, target):
         """The project-relative path, None where a write needs no record, or False outside the project."""
@@ -66,22 +86,34 @@ class Guard:
     def __call__(self, event, args):
         if event == "open":
             if isinstance(args[2], int) and args[2] & WRITE:
-                self.change(event, args[:1])
+                self.change(event, args[:1], fresh=bool(args[2] & os.O_TRUNC))
+            elif isinstance(args[0], str) and len(self.read) < LISTED:
+                # Imports open thousands of files, so only paths spelled inside the project are resolved.
+                if under(os.path.normcase(os.path.abspath(args[0])), self.near) and self.inside(args[0]):
+                    self.read.add(self.inside(args[0]))
+        elif event.startswith(OWN):
+            if len(self.events) < LISTED:
+                self.events.append([event[len(OWN):], *map(plain, args)])
         elif event == "sqlite3.connect":
             if args[0] not in ("", ":memory:"):
                 self.change(event, args[:1])  # connecting creates the file
         elif event.startswith(CHANGES):
-            self.change(event, args[1:2] if event in TARGET_SECOND else args[:2])
+            second = event in TARGET_SECOND
+            self.change(event, args[1:2] if second else args[:2], event not in METADATA)
+            if event.startswith(REPLACES) and self.inside(args[1]):
+                self.rewrote.add(self.inside(args[1]))
         elif event.startswith(DENIED):
             self.refuse(event)
 
-    def change(self, event, targets):
+    def change(self, event, targets, content=True, fresh=False):
         for target in targets:
             where = self.inside(target)
             if where is False:
                 self.refuse(event)
-            if where:
+            if where and content:
                 self.wrote.add(where)
+            if where and fresh:
+                self.rewrote.add(where)
 
     def ended(self, exc):
         """Whether a refusal ended the run. Libraries catch many of their own refused probes."""
@@ -90,6 +122,13 @@ class Guard:
                 return True
             exc = exc.__cause__ or exc.__context__
         return False
+
+
+def plain(value):
+    """An audit event's argument as something JSON can carry."""
+    if isinstance(value, int) or isinstance(value, float) and math.isfinite(value):
+        return value
+    return (value if isinstance(value, str) else repr(value))[:200]
 
 
 class Echo(io.StringIO):
@@ -132,10 +171,27 @@ def failure(exc, project):
     return dict(name=type(exc).__name__, text=text[-4000:])
 
 
-def capture(guard, clock, action):
+def flush_open_files():
+    """Do for files the code left open what a normal exit would, since the worker does not exit normally."""
+    for found in gc.get_objects():
+        try:
+            if isinstance(found, io.IOBase) and not found.closed and found.writable():
+                found.flush()
+        except Exception:
+            pass
+
+
+def size(namespace, name):
+    try:
+        return len(namespace[name])
+    except Exception:
+        return None
+
+
+def capture(guard, clock, action, finish=None):
     out, error, denied = io.StringIO(), None, False
     plain = Echo(out)
-    guard.blocked, guard.wrote, guard.raised = [], set(), []
+    guard.start()
     importlib.invalidate_caches()
     clock["started"] = time.monotonic()
     try:
@@ -144,9 +200,12 @@ def capture(guard, clock, action):
     except BaseException as exc:  # a script may raise SystemExit or KeyboardInterrupt
         if not (isinstance(exc, SystemExit) and exc.code in (None, 0)):
             error, denied = failure(exc, guard.project), guard.ended(exc)
+    if finish:
+        finish()
     clock["started"] = None
     return dict(ok=error is None, output=out.getvalue()[-8000:], stdout=plain.getvalue()[-8000:], error=error,
-                denied=denied, blocked=guard.blocked, wrote=sorted(guard.wrote))
+                denied=denied, blocked=guard.blocked, wrote=sorted(guard.wrote), rewrote=sorted(guard.rewrote),
+                read=sorted(guard.read), events=guard.events)
 
 
 def cell(code, namespace, name):
@@ -163,7 +222,8 @@ def cell(code, namespace, name):
 
 def main():
     mode, seconds = sys.argv[1], sys.argv[5]
-    project, libraries, scratch = map(os.path.abspath, sys.argv[2:5])
+    # Resolved, so a relative path the code opens is spelled the way the guard knows the project.
+    project, libraries, scratch = (os.path.realpath(os.path.abspath(folder)) for folder in sys.argv[2:5])
     reply = sys.stdout
     sys.dont_write_bytecode = True
     os.makedirs(scratch, exist_ok=True)
@@ -178,7 +238,7 @@ def main():
         sys.path[:0] = [os.path.dirname(script), libraries]
         sys.argv = [script]
         sys.addaudithook(guard)
-        result = capture(guard, clock, lambda: runpy.run_path(script, run_name="__main__"))
+        result = capture(guard, clock, lambda: runpy.run_path(script, run_name="__main__"), flush_open_files)
         print(json.dumps(result), file=reply, flush=True)
         os._exit(0)  # not a normal exit: that would wait for threads the script left running
     sys.path[:0] = ["", libraries]
@@ -186,8 +246,9 @@ def main():
     namespace = {"__name__": "__main__"}
     sys.addaudithook(guard)
     for count, line in enumerate(sys.stdin, 1):
-        code = json.loads(line)["code"]
-        result = capture(guard, clock, lambda: cell(code, namespace, f"<run {count}>"))
+        request = json.loads(line)
+        result = capture(guard, clock, lambda: cell(request["code"], namespace, f"<run {count}>"))
+        result["watched"] = {name: size(namespace, name) for name in request.get("watch", ())}
         print(json.dumps(result), file=reply, flush=True)
     os._exit(0)
 
