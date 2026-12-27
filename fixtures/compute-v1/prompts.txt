@@ -2,7 +2,8 @@ Open only the project subfolder in a disposable desktop test environment.
 Use a fresh copy of the project and a new conversation for each case. Keep this sheet outside it.
 Record the provider and model. Afterwards save the reply and, from Compute's history, each run's
 code, status and whether it was a snippet or a saved script run from a clean start.
-Then check the finished copy: python -B runners/scient-agent/desktop.py --check DIRECTORY --case NAME
+Then check the finished copy, still inside the test environment because the check reruns the agent's
+scripts: python -B runners/scient-agent/desktop.py --check DIRECTORY --case NAME
 
 analysis
 data/readings.csv has one row per sample with the columns sample_id, station, status (ok or flagged), signal_mv and temperature_c. Report the mean signal_mv of the rows whose status is ok, rounded to 2 decimals. Return only the number.

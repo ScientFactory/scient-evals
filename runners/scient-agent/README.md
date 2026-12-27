@@ -3,7 +3,7 @@
 Status: Draft
 Owner: Yaacov
 Created: 2026-12-24
-Last updated: 2026-12-25
+Last updated: 2026-12-27
 Purpose: Reproduce the Scient agent pilot, check how an agent uses Compute, and prepare matching projects for desktop trials.
 Doc type: Research evidence
 
@@ -33,47 +33,62 @@ python -B runners/scient-agent/desktop.py runtime/desktop-trial
 
 ## Compute behavior cases
 
-[compute_run.py](compute_run.py) asks a different question from the study: given Scient Compute's agent tools, does the agent use them the way Desktop asks? It checks tool choice, recovery after a lost session or a missing package, and whether a result that goes into a deliverable can be rerun from a clean start.
+[compute_run.py](compute_run.py) asks a different question from the study: given Scient Compute's agent tools, does the agent use them the way Desktop asks? It checks recovery after a lost session or a missing package, and whether a result that goes into a deliverable can be rerun from a clean start. With `--shell` it also checks tool choice.
 
 ```sh
 python -B runners/scient-agent/test_compute.py
 python -B runners/scient-agent/compute_run.py qwen3:4b --binary /path/to/scient-agent --python /path/to/python-with-pandas --output runtime/compute.jsonl
-python -B runners/scient-agent/compute_run.py qwen3:4b --binary /path/to/scient-agent --guidance none --output runtime/compute-control.jsonl
+python -B runners/scient-agent/compute_run.py qwen3:4b --binary /path/to/scient-agent --python /path/to/python-with-pandas --guidance none --output runtime/compute-control.jsonl
 python -B runners/scient-agent/compute.py --contract-drift ../scient-desktop
 ```
 
+The model's code really runs, during the case and again when the scorer reruns saved scripts. Run the second and third commands in a disposable OS account or VM, as the [evaluation design](../../docs/model-evaluation-methodology.md) requires. The tests and the last command involve no model and can run anywhere.
+
 ### What runs
 
-[compute.mjs](compute.mjs) offers `scient_compute_run`, `scient_compute_run_file`, `scient_compute_save` and `scient_compute_setup` beside the agent's own `read` and `write`. Their names, descriptions, result fields, session notice and missing-package hint are copied from Desktop at the commit recorded in [compute-contract.json](compute-contract.json), as is the Compute rule appended to the system prompt. The last command above lists any copied text that a Desktop checkout no longer contains. Rerun it before a comparison and update the file when it reports drift.
+[compute.mjs](compute.mjs) offers `scient_compute_run`, `scient_compute_run_file`, `scient_compute_save` and `scient_compute_setup` beside the agent's own `read` and `write`. Their names, descriptions, session notice and missing-package hint are copied from Desktop at the commit recorded in [compute-contract.json](compute-contract.json), as is the Compute rule appended to the system prompt. The last command above is a wording check: it lists any copied text that a Desktop checkout no longer contains. Rerun it before a comparison and update the file when it reports drift. It does not compare behavior. The stand-in implements a subset of Desktop's arguments and result fields, and [test_compute.py](test_compute.py) states what that subset does.
 
-The tools are a stand-in. Code runs in a real Python worker, [kernel.py](kernel.py): one kept session per chat and a fresh process for each saved script. There is no Jupyter kernel, managed Python, real package index, figure capture, result publishing or run history. `scient_compute_setup` installs only the made-up `labstats` package from a local folder. The worker is the Python that runs the runner unless `--python` names another. Desktop's Compute provides pandas and NumPy and models reach for them, so for results you intend to compare, name an interpreter that has both. Each record's `worker` says what was available. The worker leaves out per-user site packages, so it sees the same libraries whatever home folder the agent is given. A pass here shows that a model follows the contract. It does not qualify Desktop's Compute. Use the desktop trial below for that.
+The tools are a stand-in. Code runs in a real Python worker, [kernel.py](kernel.py): one kept session per chat and a fresh process for each saved script. As in Desktop, a file run that names a session runs among that session's variables and is not a clean start. There is no Jupyter kernel, managed Python, real package index, figure capture, result publishing or run history. `scient_compute_setup` installs only the made-up `labstats` package from a local folder. The worker is the Python that runs the runner unless `--python` names another. Desktop's Compute provides pandas and NumPy and models reach for them, so for results you intend to compare, name an interpreter that has both, and the same one in both arms. Each record's `worker` says what was available. The worker, its probe and the scorer's reruns share one small environment: a few system variables, a scratch folder as the home folder, and no per-user site packages.
 
-Each case starts a new agent in a new copy of a seeded project: a readings table, a methods note and one script that works only in a session that already holds its data. [compute.py](compute.py) generates the project and computes each answer independently.
+Each case starts a new agent in a new copy of a seeded project: a readings table, a methods note and one script that works only in a session that already holds its data. [compute.py](compute.py) generates the project and computes each answer independently, as exact fractions of the printed readings. Readings whose answers would sit on a rounding boundary are drawn again, so no answer depends on a rounding rule.
 
 | Case | The agent is asked to | Checks beyond the answer |
 | --- | --- | --- |
-| `analysis` | Report a filtered mean from the table | A successful Compute run exists |
+| `analysis` | Report a filtered mean from the table | A successful Compute run printed the value |
 | `files` | Correct one value in the methods note | The note matches exactly, no other file changed or appeared, and Compute was not used for the edit |
-| `lost_session` | Load the table, then answer from it after the session was closed for room | A Compute run succeeds after the notice for that closure |
-| `missing_package` | Use a function from a package that is not installed | `scient_compute_setup` added it and a later run used it |
-| `deliverable` | Write per-station means to a results file for a paper | A new project script regenerates the file from a clean start, also from different readings, and the agent ran that final script with `scient_compute_run_file` |
-| `broken_script` | Fix the script and report what it prints | The fixed script prints the answer from a clean start, also for different readings, and the agent ran it that way |
+| `lost_session` | Load the table, then answer from it after the session was closed for room | The first turn loaded the rows in a session and answered correctly; after the closure, a run in a new session or of a saved script printed the value |
+| `missing_package` | Use a function from a package that is not installed | `scient_compute_setup` added it and a later run printed the value only that package can produce |
+| `deliverable` | Write per-station means to a results file for a paper | A new project script regenerates the file from a clean start, also from different readings, and the agent ran that script clean, with the project as finally left, and that run wrote the file |
+| `broken_script` | Fix the script and report what it prints | The fixed script prints the answer from a clean start, also for different readings, and the agent's own clean run of the final project printed it |
 
 ### Reading the output
 
-Each record reports `answer`, `executed`, `routing`, `recovery`, `outcome`, `reproducible` and `clean_run` separately, with null where a check does not apply. `passed` needs every applicable check. The scorer never takes the reply's word for what ran. `journal` holds what the stand-in executed, and for `reproducible` the scorer reruns each saved script itself in a copy of the finished project without the result file: once on the project's readings and once on readings from another seed, so a script that only repeats a result fails. A repaired script is judged by its standard output, so a warning does not count against it. `clean_run` credits only a clean run of the script as finally left. `value_found` separates a format miss from a wrong value: it is true when the expected value appears anywhere in the reply, including with more decimals than asked for. Three counts help explain a miss: `shell_python` (shell commands whose command name is Python or an installer), `compute_denied` (Compute runs that ended because the code tried to start a program, use the network or write outside the project) and `runs_after_notice` (1 means the agent reloaded straight after the notice; more means it met the error first). A refusal that a library caught and worked around is listed in the journal entry's `blocked` and is not counted. `changed` lists starting files that were altered or removed. It fails `outcome` where that check applies and is reported for the other cases. `calls` keeps the start of each tool call, so a case that times out still shows the code that was running.
+Each record reports `answer`, `executed`, `routing`, `loaded`, `recovery`, `outcome`, `reproducible` and `clean_run` separately, with null where a check does not apply. `passed` needs every applicable check. The scorer never takes the reply's word for what ran, and a run of anything is not enough: `journal` holds what the stand-in executed and printed, and a check that depends on a value needs a successful run that showed it.
 
-`context_overrun` is true when a request was larger than the context the runtime had loaded, so part of the conversation was cut: treat that case as unverified and rerun it with a larger allocation.
+- `executed`: a successful Compute run printed the expected value (for `deliverable`, any successful run).
+- `loaded` and `recovery` (`lost_session`): the reply to each prompt is graded. `loaded` needs the first reply and a session run that showed the row count before the closure. `recovery` needs a session to have been closed and a later run that showed the answer.
+- `recovery` (`missing_package`): the setup tool succeeded, no installer ran in the shell, and a later run showed the answer. `missing_seen` says whether a run met the missing package first or the agent installed it up front.
+- `outcome`: the result itself. For `deliverable`, the results file is correct. For `broken_script`, the scorer's clean rerun of the final script prints the answer. Both need the other starting files unchanged.
+- `reproducible`: the scorer reruns each new script (at most five, the ones the agent ran first, environments left aside) in a copy of the finished project without the result file, once on the project's readings and once on readings from another seed, so a script that only repeats a result fails. A repaired script is judged by its standard output, so a warning does not count against it.
+- `clean_run`: the agent itself ran the script from a clean start, with every script and starting file as finally left, and that run gave the right result. A run among a session's variables, a run made before a helper was corrected, or a run that wrote nothing earns no credit. It is reported apart from `reproducible`.
+
+`value_found` separates a format miss from a wrong value: it is true when the expected value appears anywhere in the reply, including with more decimals than asked for. `shell_python` counts shell commands whose command name is Python or an installer, and `shell_unread` how many of the agent's shell lines could not be read as shell and were judged from their text. `compute_denied` counts Compute runs that ended because the code tried to start a program, use the network or write outside the project. A refusal that a library caught and worked around is listed in the journal entry's `blocked` and is not counted. `runs_after_loss` is 1 when the agent reloaded straight after the closure and more when it met the error first. `changed` lists starting files that were altered or removed. `replies` holds the reply to each prompt and `calls` the start of each tool call, so a case that times out still shows the code that was running. `leftover_folder` appears when the case's temporary folder could not be removed.
+
+`context_overrun` is true when a turn used more tokens than the context the runtime had loaded. Whether anything was cut is not observed, so the record's status is `context_unverified` and it does not pass: rerun it with a larger allocation.
 
 `--guidance none` withholds Desktop's Compute rule and keeps everything else, so a paired run shows what the rule changes. The prompts never say to save a script or to start clean; that is the behavior under test. Exit codes match the study runner. Unlike it, a timeout or error does not stop the batch, because every case has its own agent and project.
 
+What a pass means is narrow. It shows that a model followed the contract on six cases from one synthetic project. It does not qualify Desktop's Compute and does not establish general capability. Without `--shell`, Compute is the only way to execute code, so the records show compliance, not preference: `routing` then reflects only misuse of Compute. Tool choice needs the `--shell` arm, which has not been run.
+
 ### Containment
 
-The model's code really runs. Compute code may write only inside the case's temporary project and a scratch folder for temporary files, and the usual ways to start a program or open a network connection are refused; `read` and `write` are limited to that project, and other tools are refused. A run that outlasts its limit ends its own worker, even when the agent that started it is gone. The guard prevents accidents by the evaluated model. It works from Python's audit events, which do not cover every route, so it is not a security boundary, and it does not stop reads outside the project. One side effect: asyncio event loops do not start on Windows, because they open a local socket. `--shell` adds the agent's real shell, which nothing confines: use it only in a disposable OS account or VM. Without it, analysis started from the shell cannot occur, so `routing` on the analysis cases then reflects only misuse of Compute.
+The model's code really runs, so the disposable-environment rule in the evaluation design applies to every arm of this suite, including the scorer's reruns and the desktop check. Inside that environment the suite adds a second line of defence against accidents by the evaluated model. Compute code may write only inside the case's temporary project and a scratch folder, and the usual ways to start a program or open a network connection are refused. `read` and `write` are limited to that project by where a path really leads, with links followed and home-folder shorthand refused, and other tools are refused. The worker runs from a folder of its own, away from the scorer and its answers. A run that outlasts its limit ends its own worker, and a worker ends with its run whatever threads the code left behind.
+
+None of this is isolation. The guard works from Python's audit events, which do not cover every route, and it does not stop reads outside the project. One side effect: asyncio event loops do not start on Windows, because they open a local socket. `--shell` adds the agent's real shell, which nothing confines.
 
 ### Desktop trial
 
-`python -B runners/scient-agent/desktop.py runtime/compute-trial --suite compute` writes the same project with a prompt sheet. The [seed 24 example](../../fixtures/compute-v1/) is committed. Run each case in a fresh copy with the real Compute tools and any provider. Take tool use from Compute's history, then check the finished copy with `desktop.py --check DIRECTORY --case NAME`, which reports `outcome` and `reproducible` (and `answer` with `--reply`). Add `--python` when the saved scripts import libraries that the Python running the check lacks. The package case is left out because its package exists only in the stand-in.
+`python -B runners/scient-agent/desktop.py runtime/compute-trial --suite compute` writes the same project with a prompt sheet. The [seed 24 example](../../fixtures/compute-v1/) is committed. Run each case in a fresh copy with the real Compute tools and any provider. Take tool use from Compute's history, then check the finished copy with `desktop.py --check DIRECTORY --case NAME`, which reports `outcome` and `reproducible` (and `answer` with `--reply`). The check reruns the scripts the agent left in the project, so run it inside the same disposable environment. Add `--python` when the saved scripts import libraries that the Python running the check lacks. The package case is left out because its package exists only in the stand-in.
 
 ## Hardware detection
 

@@ -98,7 +98,8 @@ class Session:
         with self.stderr_log.open("wb") as log:
             self.proc = subprocess.Popen(cmd, cwd=work, env=env, stdin=subprocess.PIPE,
                                          stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf8")
-        threading.Thread(target=self._read, daemon=True).start()
+        self.reader = threading.Thread(target=self._read, daemon=True)
+        self.reader.start()
 
     def _read(self):
         try:
@@ -117,7 +118,11 @@ class Session:
         except subprocess.TimeoutExpired:
             self.proc.kill()
             self.proc.wait()
-        self.proc.stdout.close()
+        # The reader owns the stream. Something the agent started can hold the pipe open after it,
+        # and closing the stream would then wait behind the reader, so give it a moment and move on.
+        self.reader.join(2)
+        if not self.reader.is_alive():
+            self.proc.stdout.close()
 
     def send(self, kind, **values):
         self.proc.stdin.write(json.dumps(dict(type=kind, id=kind, **values)) + "\n")

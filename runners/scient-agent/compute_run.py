@@ -1,12 +1,13 @@
 """Check how a local model uses Scient Compute's agent tools: tool choice, recovery and reproducible results.
 
-The model writes code that really runs. Compute code is confined to a temporary project, file tools
-to that project, and no shell is offered unless --shell is given. Use --shell only in a disposable
-OS account or VM.
+The model writes code that really runs, here and again when the scorer reruns saved scripts. Run
+this in a disposable OS account or VM. Compute code is kept to a temporary project and file tools
+to that project as a second line of defence, and no shell is offered unless --shell is given.
 """
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import shutil
@@ -15,7 +16,7 @@ import sys
 import tempfile
 import time
 
-from compute import CLOSED, COMPUTE, CONTRACT, project, read_tree, score, write_tree
+from compute import CLOSED, COMPUTE, CONTRACT, project, read_tree, score, stage_worker, worker_env, write_tree
 from hardware import detect
 from run import AGENT, HERE, Session, check_state, installed, ollama, settle
 
@@ -24,6 +25,7 @@ BASE = ("You are a research assistant working in the user's project folder. "
 # Kept from each call as it starts, so a case that times out still shows what was running.
 ARGUMENTS = dict(bash="command", read="path", write="path", scient_compute_run="code",
                  scient_compute_run_file="path", scient_compute_save="path", scient_compute_setup="package")
+KEPT = dict(bash=8000)  # characters; a shell command is scored, so it is kept nearly whole
 RUN_SECONDS = 60
 
 
@@ -37,22 +39,25 @@ def prepare(root, seed, tools, python):
     write_tree(root / "project", files)
     write_tree(root / "packages", packages)
     (root / "libraries").mkdir()
-    config = dict(python=str(python), kernel=str(HERE / "kernel.py"), contract=str(CONTRACT),
+    # The worker and the contract are copies, so nothing the model's code can read names this checkout.
+    shutil.copy(CONTRACT, root / "contract.json")
+    config = dict(python=str(python), kernel=str(stage_worker(root)), contract=str(root / "contract.json"),
                   project=str(root / "project"), packages=str(root / "packages"),
                   libraries=str(root / "libraries"), scratch=str(root / "scratch"),
-                  journal=str(root / "journal.jsonl"), control=str(root / "end-session"), tools=list(tools),
-                  runSeconds=RUN_SECONDS)
+                  env=worker_env(root / "scratch"), journal=str(root / "journal.jsonl"),
+                  control=str(root / "end-session"), tools=list(tools), runSeconds=RUN_SECONDS)
     (root / "compute.json").write_text(json.dumps(config), encoding="utf8")
     return config
 
 
 def remove(folder):
-    """Delete a case's folder. A worker cut off mid-run holds it until its own limit ends it."""
+    """Delete a case's folder and say whether it went. A worker cut off mid-run holds it until its own limit ends it."""
     for _ in range(RUN_SECONDS + 10):
         shutil.rmtree(folder, ignore_errors=True)
         if not folder.exists():
-            return
+            return True
         time.sleep(1)
+    return False
 
 
 def attempt(case, args, record, tools, guidance):
@@ -62,13 +67,13 @@ def attempt(case, args, record, tools, guidance):
         before = read_tree(root / "project")
         session = Session(root, args, dict(COMPUTE_EVAL=str(root / "compute.json")),
                           extension=HERE / "compute.mjs", tools=tools, system=BASE, append=guidance)
-        calls = record["calls"]
+        calls, replies = record["calls"], record["replies"]
 
         def start(event):
             key = ARGUMENTS.get(event["toolName"])
             call = dict(tool=event["toolName"], ok=False)
             if key:
-                call[key] = str(event["args"].get(key))[:400]
+                call[key] = str(event["args"].get(key))[:KEPT.get(event["toolName"], 400)]
             calls.append(call)
             return call
 
@@ -85,9 +90,10 @@ def attempt(case, args, record, tools, guidance):
                 if index == case.lose_session_before:
                     Path(config["control"]).write_text(CLOSED, encoding="utf8")
                 final = session.turn(prompt, args.model, time.monotonic() + args.timeout, record["usage"], start, end)
+                replies.append("".join(part["text"] for part in final["content"] if part["type"] == "text"))
             record["seconds"] = round(time.monotonic() - started, 3)
             settle(record, final)
-            # A request larger than the loaded allocation was truncated, whatever the catalog says.
+            # A request larger than the loaded allocation cannot have been read whole, whatever the catalog says.
             record["peak_tokens"] = max(sum(use.get(key, 0) for key in ("input", "cacheRead", "cacheWrite", "output"))
                                         for use in record["usage"])
             record["context_overrun"] = bool(record["loaded_context"]) and record["peak_tokens"] > record["loaded_context"]
@@ -97,16 +103,18 @@ def attempt(case, args, record, tools, guidance):
             # Not splitlines: output may hold separators that JSON leaves unescaped.
             record["journal"] = ([json.loads(line) for line in journal.read_text(encoding="utf8").split("\n") if line]
                                  if journal.exists() else [])
-        record.update(score(case, args.seed, record["reply"], calls, record["journal"], before,
-                            read_tree(root / "project"), root / "libraries", args.python))
+        record.update(score(case, args.seed, replies, calls, record["journal"], before,
+                            root / "project", root / "libraries", args.python))
         if record["stop"] != "stop":
             record.update(passed=False, status="incomplete")
-        elif not record["loaded_context"] or record["loaded_context"] < args.min_context:
+        elif (not record["loaded_context"] or record["loaded_context"] < args.min_context
+              or record["context_overrun"]):
             record.update(passed=False, status="context_unverified")
         else:
             record["status"] = "pass" if record["passed"] else "fail"
     finally:
-        remove(root)
+        if not remove(root):
+            record["leftover_folder"] = True
 
 
 def main():
@@ -130,6 +138,11 @@ def main():
     args = parser.parse_args()
     if min(args.repeat, args.timeout, args.min_context) < 1 or not (args.bun or args.binary):
         parser.error("Use positive limits and provide a Scient Agent executable or Bun")
+    # Absolute, because the worker starts in another folder. Not resolved: a venv's python may be a link.
+    found = shutil.which(str(args.python))
+    if not found:
+        parser.error(f"No Python interpreter at {args.python}")
+    args.python = Path(os.path.abspath(found))
     model = installed(args.model)
     version = ollama("version")["version"]
     revision = (hashlib.sha256(args.binary.read_bytes()).hexdigest() if args.binary else
@@ -140,7 +153,9 @@ def main():
     selected = [case for case in project(args.seed)[2] if not args.case or case.name in args.case]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     hardware = detect(args.output.parent)
-    worker = json.loads(subprocess.check_output([str(args.python), "-s", "-c", PROBE], text=True))
+    with tempfile.TemporaryDirectory(prefix="scient-eval-probe-") as scratch:
+        worker = json.loads(subprocess.check_output([str(args.python), "-s", "-c", PROBE], text=True,
+                                                    env=worker_env(scratch), cwd=scratch))
     worst = 0
     with args.output.open("x", encoding="utf8") as out:
         for index, case in enumerate(selected * args.repeat):
@@ -150,8 +165,8 @@ def main():
                           guidance=args.guidance, shell=args.shell, contract=contract["source"]["commit"],
                           worker=worker,
                           hardware=hardware, min_context=args.min_context, case=case.name,
-                          expected=case.answer, repeat=index // len(selected) + 1, calls=[], usage=[],
-                          passed=False)
+                          expected=case.answer, repeat=index // len(selected) + 1, calls=[], replies=[],
+                          usage=[], passed=False)
             start = time.monotonic()
             try:
                 attempt(case, args, record, tools, guidance)

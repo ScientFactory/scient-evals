@@ -1,6 +1,7 @@
 """Prepare an independent desktop project, or check one a Compute trial left behind.
 
-Keep prompts and scoring keys outside the project folder.
+Keep prompts and scoring keys outside the project folder. Checking reruns the scripts the agent
+left in the project, so do it where the trial ran: in the disposable test environment.
 """
 import argparse
 import json
@@ -45,7 +46,8 @@ def export_compute(root, seed):
         "Use a fresh copy of the project and a new conversation for each case. Keep this sheet outside it.",
         "Record the provider and model. Afterwards save the reply and, from Compute's history, each run's",
         "code, status and whether it was a snippet or a saved script run from a clean start.",
-        "Then check the finished copy: python -B runners/scient-agent/desktop.py --check DIRECTORY --case NAME",
+        "Then check the finished copy, still inside the test environment because the check reruns the agent's",
+        "scripts: python -B runners/scient-agent/desktop.py --check DIRECTORY --case NAME",
     ]
     for case in cases:
         if case.kind == "package":
@@ -67,8 +69,8 @@ def check(root, seed, name, reply, python=sys.executable):
     with tempfile.TemporaryDirectory(prefix="scient-eval-") as folder:
         start = Path(folder) / "project"
         compute.write_tree(start, compute.project(seed)[0])
-        result = compute.score(case, seed, reply or "", [], [], compute.read_tree(start),
-                               compute.read_tree(root / "project"), Path(folder) / "libraries", python)
+        result = compute.score(case, seed, [reply or ""], [], [], compute.read_tree(start),
+                               root / "project", Path(folder) / "libraries", python)
     shown = {key: result[key] for key in ("outcome", "reproducible")}
     if reply is not None:
         shown["answer"] = result["answer"]

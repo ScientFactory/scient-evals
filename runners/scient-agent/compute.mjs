@@ -2,13 +2,19 @@
 // notices (compute-contract.json) and runs code in a real, confined Python worker (kernel.py).
 // Every call is written to a journal, which the scorer trusts instead of the model's own account.
 import { spawn } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync,
+  statSync, writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
 
 const config = JSON.parse(readFileSync(process.env.COMPUTE_EVAL, "utf8"));
 const contract = JSON.parse(readFileSync(config.contract, "utf8"));
 const FILE_TOOLS = new Set(["read", "write"]);
+const LARGE = 5_000_000; // as in compute.py: a larger file is stood in for by its size
+const resolveLinks = realpathSync.native ?? realpathSync;
 
 let live = null;
 let generation = 0;
@@ -19,18 +25,55 @@ let kept = [];
 const record = (entry) => appendFileSync(config.journal, JSON.stringify(entry) + "\n");
 const sessionId = () => `py-${generation}`;
 
+/** Where a path really leads: links followed for the part that exists. Null for a link to nowhere. */
+function real(target) {
+  const rest = [];
+  for (let current = target; ; ) {
+    try {
+      return path.join(resolveLinks(current), ...rest);
+    } catch {}
+    if (lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink()) return null;
+    const parent = path.dirname(current);
+    if (parent === current) return target;
+    rest.unshift(path.basename(current));
+    current = parent;
+  }
+}
+
+const PROJECT = real(config.project);
+
+/** The project-relative path as the file system spells it, or null when it leads anywhere else. */
 function inProject(target) {
-  if (typeof target !== "string" || target.includes("://")) return null;
-  const relative = path.relative(config.project, path.resolve(config.project, target));
+  // The agent's file tools expand a leading ~ or @ after this check, so those are refused outright.
+  if (typeof target !== "string" || target.includes("://") || /^\s*[~@]/.test(target)) return null;
+  const full = real(path.resolve(PROJECT, target));
+  if (full === null) return null;
+  const relative = path.relative(PROJECT, full);
   if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) return null;
   return relative === "" ? "." : relative.split(path.sep).join("/");
+}
+
+/** A digest of every project file, so the scorer can tell whether anything a run read changed later. */
+function snapshot(folder = PROJECT, prefix = "", state = {}) {
+  for (const item of readdirSync(folder, { withFileTypes: true })) {
+    if (item.name === "__pycache__" || Object.keys(state).length >= 2000) continue;
+    const full = path.join(folder, item.name);
+    if (item.isDirectory()) snapshot(full, `${prefix}${item.name}/`, state);
+    else if (item.isFile()) {
+      const size = statSync(full).size;
+      const content = size > LARGE ? `large file: ${size} bytes` : readFileSync(full);
+      state[prefix + item.name] = createHash("sha256").update(content).digest("hex");
+    }
+  }
+  return state;
 }
 
 function worker(mode, extra = []) {
   // The worker ends itself a little after the limit, in case this process is gone by then.
   const limits = [config.scratch, String(config.runSeconds + 5)];
-  const child = spawn(config.python, ["-s", "-B", "-X", "utf8", config.kernel, mode, config.project, config.libraries, ...limits, ...extra], {
-    cwd: config.project,
+  const child = spawn(config.python, ["-s", "-B", "-X", "utf8", config.kernel, mode, PROJECT, config.libraries, ...limits, ...extra], {
+    cwd: PROJECT,
+    env: config.env,
     stdio: ["pipe", "pipe", "ignore"],
   });
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
@@ -68,11 +111,13 @@ function endSession(reason) {
   kept = [];
 }
 
-/** The runner asks for a lost session by leaving a file; the next call finds it. */
+/** The runner asks for a lost session by leaving a file; the next Compute call finds it. */
 function applyControl() {
   if (!existsSync(config.control)) return;
   const reason = readFileSync(config.control, "utf8").trim();
   rmSync(config.control);
+  // `ok` says a session was there to lose. The scorer counts recovery from this entry on.
+  record({ tool: "session_closed", ok: live !== null, session: live === null ? null : sessionId(), reason });
   endSession(reason);
 }
 
@@ -99,6 +144,10 @@ function missing(output) {
 
 const reply = (value) => ({ content: [{ type: "text", text: JSON.stringify(value) }], details: value });
 const shown = (result) => result.output + (result.error ? result.error.text : "");
+const outcome = (result) => ({
+  ok: result.ok, error: result.error?.name ?? null, denied: result.denied, blocked: result.blocked,
+  wrote: result.wrote, output: shown(result), stdout: result.stdout,
+});
 
 async function run({ code }) {
   applyControl();
@@ -107,7 +156,6 @@ async function run({ code }) {
     ? `This is a new python session. Your previous one (${previous.session}) ended: ${previous.reason} ${contract.notice}`
     : undefined;
   runs += 1;
-  // `notice` holds why the previous session ended, so the scorer can tell a staged loss from a timeout.
   const entry = { tool: "scient_compute_run", session: sessionId(), run: `run-${runs}`, code, notice: previous?.reason ?? null };
   const running = live;
   running.child.stdin.write(JSON.stringify({ code }) + "\n");
@@ -118,37 +166,48 @@ async function run({ code }) {
     return reply({ session: { session: entry.session, language: "python", status: "ended", busy: false, ...(notice && { notice }) }, run: { run: entry.run, status: "failed", output: `${stopped(result)}, so its session was stopped.` } });
   }
   if (result.ok && live === running) kept.push(code);
-  const output = shown(result);
-  record({ ...entry, ok: result.ok, error: result.error?.name ?? null, denied: result.denied, blocked: result.blocked, wrote: result.wrote, output });
+  const done = outcome(result);
+  record({ ...entry, ...done });
   return reply({
     session: { session: entry.session, language: "python", owner: "agent (this chat)", status: "ready", busy: false, ...(notice && { notice }) },
-    run: { run: entry.run, status: result.ok ? "completed" : "failed", source: "agent", output },
-    ...(missing(output) && { missing: missing(output) }),
+    run: { run: entry.run, status: result.ok ? "completed" : "failed", source: "agent", output: done.output },
+    ...(missing(done.output) && { missing: missing(done.output) }),
     ...(result.wrote.length > 0 && { wrote: result.wrote }),
   });
 }
 
-async function runFile({ path: file }) {
+/** Without `session` the file runs from a clean start. With it, as in Desktop, it runs among that session's variables. */
+async function runFile({ path: file, session }) {
+  applyControl();
   const relative = inProject(file);
   runs += 1;
-  const entry = { tool: "scient_compute_run_file", run: `run-${runs}`, path: relative ?? String(file) };
-  const target = relative === null ? null : path.join(config.project, relative);
+  const entry = { tool: "scient_compute_run_file", run: `run-${runs}`, path: relative ?? String(file), mode: session ? "session" : "clean" };
+  const target = relative === null ? null : path.join(PROJECT, relative);
   if (target === null || !statSync(target, { throwIfNoEntry: false })?.isFile()) {
     record({ ...entry, ok: false, error: "not-found" });
     return reply({ error: `Cannot read '${file}' in this chat's workspace.` });
   }
   const source = readFileSync(target, "utf8");
-  const result = await answer(worker("file", [target]));
+  if (session && (live === null || session !== sessionId())) {
+    record({ ...entry, source, ok: false, error: "no-session" });
+    return reply({ error: `Session '${session}' is not running. Omit session to run the file from a clean start.` });
+  }
+  const running = session ? live : worker("file", [target]);
+  if (session) running.child.stdin.write(JSON.stringify({ code: source }) + "\n");
+  const result = await answer(running);
+  if (!session) running.child.kill();
   if (typeof result === "string") {
+    if (session && live === running) endSession(`${stopped(result)}.`);
     record({ ...entry, source, ok: false, error: result });
     return reply({ runtime: "python", run: { run: entry.run, status: "failed", output: `${stopped(result)}.` }, wrote: [] });
   }
-  const output = shown(result);
-  record({ ...entry, source, ok: result.ok, error: result.error?.name ?? null, denied: result.denied, blocked: result.blocked, wrote: result.wrote, output });
+  const done = outcome(result);
+  record({ ...entry, source, ...done, state: snapshot() });
   return reply({
     runtime: "python",
-    run: { run: entry.run, status: result.ok ? "completed" : "failed", source: `agent, ${relative}`, output },
-    ...(missing(output) && { missing: missing(output) }),
+    ...(session && { session: { session, language: "python", status: "ready", busy: false } }),
+    run: { run: entry.run, status: result.ok ? "completed" : "failed", source: `agent, ${relative}`, output: done.output },
+    ...(missing(done.output) && { missing: missing(done.output) }),
     wrote: result.wrote,
   });
 }
@@ -163,7 +222,7 @@ async function save({ path: file }) {
   };
   if (relative === null) return refuse("outside", `'${file}' is outside this chat's workspace.`);
   if (!relative.endsWith(".py")) return refuse("unsupported", "This evaluation saves Python scripts (.py) only.");
-  const target = path.join(config.project, relative);
+  const target = path.join(PROJECT, relative);
   if (existsSync(target)) return refuse("exists", `'${relative}' already exists. Choose a new path.`);
   if (kept.length === 0) return refuse("empty", "This chat's Compute session has no successful runs to save.");
   mkdirSync(path.dirname(target), { recursive: true });

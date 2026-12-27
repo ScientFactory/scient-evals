@@ -4,7 +4,7 @@ Private, reproducible tests of local models through Scient Agent. This repositor
 
 ## First run on Windows or macOS
 
-Clone the repository and run the checks with Python 3.10 or later. The tests use the standard library, run offline and require no model downloads. Two Compute tests also need Node and are skipped without it. Use `python3` on systems where that is the Python 3 command.
+Clone the repository and run the checks with Python 3.10 or later. The tests use the standard library, run offline and require no model downloads. Two Compute tests also need Node and are skipped without it; set `COMPUTE_TEST_RUNTIME=bun` to run them under Bun, which the agent embeds. Use `python3` on systems where that is the Python 3 command.
 
 ```sh
 git clone https://github.com/ScientFactory/scient-evals.git

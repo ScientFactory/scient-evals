@@ -5,8 +5,9 @@
 
 Code may write only inside PROJECT (and SCRATCH, where temporary files go), and the usual ways to
 start a program or open a network connection are refused. A run that outlasts SECONDS ends the
-process. The guard is an audit hook: it prevents accidents by the evaluated model, and is not a
-security boundary.
+process, and the process ends with its last run whatever threads the code left behind. The guard is
+an audit hook: it prevents accidents by the evaluated model, and is not a security boundary. Run
+the worker from a folder of its own (compute.stage_worker), so the code cannot import the scorer.
 """
 import ast
 import contextlib
@@ -30,7 +31,8 @@ DENIED = ("subprocess.Popen", "os.system", "os.exec", "os.spawn", "os.posix_spaw
 CHANGES = ("os.remove", "os.rename", "os.mkdir", "os.rmdir", "os.chmod", "os.chown", "os.truncate",
            "os.utime", "os.symlink", "os.link", "shutil.rmtree", "shutil.move", "shutil.copyfile",
            "shutil.copymode", "shutil.copystat", "shutil.copytree")
-TARGET_SECOND = ("os.symlink", "os.link", "shutil.copyfile", "shutil.copymode", "shutil.copystat", "shutil.copytree")
+# A link is checked at both ends: one that leads outside would carry later writes out with it.
+TARGET_SECOND = ("shutil.copyfile", "shutil.copymode", "shutil.copystat", "shutil.copytree")
 WRITE = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
 
 
@@ -168,6 +170,8 @@ def main():
     for name in ("TMPDIR", "TEMP", "TMP", "MPLCONFIGDIR"):
         os.environ[name] = scratch
     os.chdir(project)
+    here = os.path.dirname(os.path.realpath(__file__))
+    sys.path[:] = [entry for entry in sys.path if os.path.realpath(entry or ".") != here]
     guard, clock = Guard(project, scratch), limit(float(seconds))
     if mode == "file":
         script = os.path.realpath(sys.argv[6])
@@ -176,7 +180,7 @@ def main():
         sys.addaudithook(guard)
         result = capture(guard, clock, lambda: runpy.run_path(script, run_name="__main__"))
         print(json.dumps(result), file=reply, flush=True)
-        return
+        os._exit(0)  # not a normal exit: that would wait for threads the script left running
     sys.path[:0] = ["", libraries]
     sys.argv = [""]
     namespace = {"__name__": "__main__"}
@@ -185,6 +189,7 @@ def main():
         code = json.loads(line)["code"]
         result = capture(guard, clock, lambda: cell(code, namespace, f"<run {count}>"))
         print(json.dumps(result), file=reply, flush=True)
+    os._exit(0)
 
 
 if __name__ == "__main__":
