@@ -43,21 +43,36 @@ def installed(name):
     return entry
 
 
-def check_state(state, model):
+def check_state(state, model, tools=("paper_page",)):
     active = state.get("model") or {}
     if (active.get("provider"), active.get("id"), active.get("baseUrl")) != ("ollama", model, HOST + "/v1"):
         raise RuntimeError("Unexpected model or endpoint")
-    if [t["name"] for t in state.get("dumpTools", [])] != ["paper_page"]:
+    if sorted(t["name"] for t in state.get("dumpTools", [])) != sorted(tools):
         raise RuntimeError("Unexpected tools: " + str([t["name"] for t in state.get("dumpTools", [])]))
     if state["messageCount"] or state["isStreaming"]:
         raise RuntimeError("Session was not empty")
     return active["contextWindow"]
 
 
+def settle(record, final):
+    """Record the reply and what the runtime actually loaded for it."""
+    usage = record["usage"][0]
+    record["first_input_with_cache"] = sum(usage.get(k, 0) for k in ("input", "cacheRead", "cacheWrite"))
+    record["reply"] = "".join(c["text"] for c in final["content"] if c["type"] == "text")
+    record["stop"] = final["stopReason"]
+    loaded = next((m for m in ollama("ps")["models"] if m["digest"] == record["digest"]), {})
+    record["loaded_context"] = loaded.get("context_length")
+    record["model_bytes"] = loaded.get("size")
+    record["vram_bytes"] = loaded.get("size_vram")
+
+
 class Session:
-    def __init__(self, root, args, pages):
+    """One agent process in an isolated home. The project folder may be prepared before it starts."""
+
+    def __init__(self, root, args, extra, extension=HERE / "study.mjs", tools=("paper_page",),
+                 system=COMPACT, append=None):
         work = root / "project"
-        work.mkdir()
+        work.mkdir(exist_ok=True)
         env = {k: v for k, v in os.environ.items() if k.upper() in {
             "PATH", "SYSTEMROOT", "COMSPEC", "PATHEXT", "WINDIR", "NUMBER_OF_PROCESSORS",
             "PROCESSOR_ARCHITECTURE", "TMP", "TEMP"}}
@@ -65,25 +80,26 @@ class Session:
                     "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             (root / key).mkdir()
             env[key] = str(root / key)
-        source = root / "pages.json"
-        source.write_text(json.dumps(pages), encoding="utf8")
-        env.update(STUDY_PAGES=str(source), NO_COLOR="1", CI="1", HTTP_PROXY="http://127.0.0.1:1",
+        env.update(extra, NO_COLOR="1", CI="1", HTTP_PROXY="http://127.0.0.1:1",
                    HTTPS_PROXY="http://127.0.0.1:1", NO_PROXY="127.0.0.1,localhost", OLLAMA_BASE_URL=HOST,
                    SCIENT_AGENT_DAEMON_DIR=str(root / "daemon"))
         prefix = ([str(args.binary.resolve())] if args.binary else
                   [args.bun, str(AGENT / "packages/coding-agent/src/cli.ts")])
         cmd = prefix + ["--mode", "rpc-ui", "--approval-mode", "yolo", "--no-session",
                         "--no-skills", "--no-rules", "--no-context-files", "--no-title",
-                        "--no-extensions", "--trusted-extension", str(HERE / "study.mjs"),
-                        "--tools", "paper_page"]
+                        "--no-extensions", "--trusted-extension", str(extension),
+                        "--tools", ",".join(tools)]
         if args.profile == "compact":
-            cmd.extend(["--system-prompt", COMPACT])
+            cmd.extend(["--system-prompt", system])
+        if append:
+            cmd.extend(["--append-system-prompt", append])
         self.frames = queue.Queue()
         self.stderr_log = root / "stderr.log"
         with self.stderr_log.open("wb") as log:
             self.proc = subprocess.Popen(cmd, cwd=work, env=env, stdin=subprocess.PIPE,
                                          stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf8")
-        threading.Thread(target=self._read, daemon=True).start()
+        self.reader = threading.Thread(target=self._read, daemon=True)
+        self.reader.start()
 
     def _read(self):
         try:
@@ -102,6 +118,11 @@ class Session:
         except subprocess.TimeoutExpired:
             self.proc.kill()
             self.proc.wait()
+        # The reader owns the stream. Something the agent started can hold the pipe open after it,
+        # and closing the stream would then wait behind the reader, so give it a moment and move on.
+        self.reader.join(2)
+        if not self.reader.is_alive():
+            self.proc.stdout.close()
 
     def send(self, kind, **values):
         self.proc.stdin.write(json.dumps(dict(type=kind, id=kind, **values)) + "\n")
@@ -130,51 +151,57 @@ class Session:
             if event["type"] == "response" and event["id"] == command:
                 return event.get("data")
 
+    def turn(self, message, model, deadline, usage, start, end):
+        """Send one prompt and return the last assistant message once the agent's turn is over.
+
+        `start` turns a tool call's start event into a record, and `end` completes it. Each reply's
+        usage is appended as it arrives, so a turn that times out keeps what it had.
+        """
+        self.send("prompt", message=message)
+        pending = {}
+        final = None
+        while True:
+            event = self.next(deadline)
+            kind = event["type"]
+            if kind == "tool_execution_start":
+                pending[event["toolCallId"]] = start(event)
+            elif kind == "tool_execution_end":
+                end(pending.pop(event["toolCallId"]), event)
+            elif kind == "message_end" and event["message"]["role"] == "assistant":
+                msg = event["message"]
+                if (msg["provider"], msg["model"]) != ("ollama", model):
+                    raise RuntimeError("Model changed")
+                if msg["stopReason"] in ("error", "aborted"):
+                    raise RuntimeError(str(msg.get("errorMessage", msg["stopReason"]))[:240])
+                usage.append(msg["usage"])
+                final = msg
+            elif kind == "prompt_result" and event["id"] == "prompt":
+                if event["status"] != "completed" or not event["agentInvoked"] or pending or not final:
+                    raise RuntimeError("Incomplete agent turn")
+                return final
+
     def run(self, case, args, record):
         state = self.request("get_state")
         record["catalog_context"] = check_state(state, args.model)
         record["session"] = state["sessionId"]
         record["thinking"] = state.get("thinkingLevel")
         started = time.monotonic()
-        self.send("prompt", message=case.question)
         calls = record["calls"]
-        pending = {}
-        final = None
-        while True:
-            event = self.next(started + args.timeout)
-            kind = event["type"]
-            if kind == "tool_execution_start":
-                if event["toolName"] != "paper_page" or len(calls) >= 8:
-                    raise RuntimeError("Tool boundary or call budget exceeded")
-                call = dict(page=event["args"].get("page"), ok=False)
-                calls.append(call)
-                pending[event["toolCallId"]] = call
-            elif kind == "tool_execution_end":
-                call = pending.pop(event["toolCallId"])
-                page = call["page"]
-                call["ok"] = (not event["isError"] and type(page) is int and page in range(1, 9)
-                              and event["result"].get("details", {}).get("page") == page)
-            elif kind == "message_end" and event["message"]["role"] == "assistant":
-                msg = event["message"]
-                if (msg["provider"], msg["model"]) != ("ollama", args.model):
-                    raise RuntimeError("Model changed")
-                if msg["stopReason"] in ("error", "aborted"):
-                    raise RuntimeError(str(msg.get("errorMessage", msg["stopReason"]))[:240])
-                record["usage"].append(msg["usage"])
-                final = msg
-            elif kind == "prompt_result" and event["id"] == "prompt":
-                if event["status"] != "completed" or not event["agentInvoked"] or pending or not final:
-                    raise RuntimeError("Incomplete agent turn")
-                break
+
+        def start(event):
+            if event["toolName"] != "paper_page" or len(calls) >= 8:
+                raise RuntimeError("Tool boundary or call budget exceeded")
+            calls.append(dict(page=event["args"].get("page"), ok=False))
+            return calls[-1]
+
+        def end(call, event):
+            page = call["page"]
+            call["ok"] = (not event["isError"] and type(page) is int and page in range(1, 9)
+                          and event["result"].get("details", {}).get("page") == page)
+
+        final = self.turn(case.question, args.model, started + args.timeout, record["usage"], start, end)
         record["seconds"] = round(time.monotonic() - started, 3)
-        usage = record["usage"][0]
-        record["first_input_with_cache"] = sum(usage.get(k, 0) for k in ("input", "cacheRead", "cacheWrite"))
-        record["reply"] = "".join(c["text"] for c in final["content"] if c["type"] == "text")
-        record["stop"] = final["stopReason"]
-        loaded = next((m for m in ollama("ps")["models"] if m["digest"] == record["digest"]), {})
-        record["loaded_context"] = loaded.get("context_length")
-        record["model_bytes"] = loaded.get("size")
-        record["vram_bytes"] = loaded.get("size_vram")
+        settle(record, final)
         record.update(score(case, record["reply"], calls))
         if record["stop"] != "stop":
             record.update(passed=False, status="incomplete")
@@ -216,7 +243,9 @@ def main():
     failed = False
     with args.output.open("x", encoding="utf8") as out, tempfile.TemporaryDirectory(
             prefix="scient-eval-", ignore_cleanup_errors=True) as folder:
-        session = Session(Path(folder), args, pages)
+        source = Path(folder) / "pages.json"
+        source.write_text(json.dumps(pages), encoding="utf8")
+        session = Session(Path(folder), args, dict(STUDY_PAGES=str(source)))
         try:
             for index, case in enumerate(selected * args.repeat):
                 record = dict(suite="study-v1", seed=args.seed, model=args.model, digest=model["digest"],

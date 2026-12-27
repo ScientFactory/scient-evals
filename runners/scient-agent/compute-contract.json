@@ -1,0 +1,32 @@
+{
+  "source": {
+    "repository": "ScientFactory/scient-desktop",
+    "commit": "70717f682bee79bc4ea0ce7c055cef51522152ee",
+    "guidance": "apps/server/src/provider/ScientAwareness.ts",
+    "tools": "apps/server/src/mcp/toolkits/compute/tools.ts",
+    "notice": "apps/server/src/mcp/toolkits/compute/sessionNotice.ts",
+    "closed": "apps/server/src/scient/compute/ComputeSessionService.ts",
+    "missing": "apps/server/src/mcp/toolkits/compute/missingPackage.ts"
+  },
+  "guidance": [
+    "## Scient Compute",
+    "Run analysis whose numbers, tables or figures the user relies on in Compute: `scient_compute_run` for snippets, `scient_compute_run_file` for scripts. It uses the project's environment and records the code, data and runtime behind each result. Use your shell for files, logs, git and orchestration. Save slow or expensive results (a cleaned table, a fitted model) as project files: session variables can be lost.",
+    "Before Compute results change real data or go into a deliverable, make the code a project script (`scient_compute_save` saves a session's work) and run it with `scient_compute_run_file`; it starts clean, and `publish` makes its results linkable."
+  ],
+  "tools": {
+    "scient_compute_run": "Run a code snippet in your chat's Compute session, or in a given session. Variables persist between runs. Save the work with scient_compute_save; run saved scripts with scient_compute_run_file. Read a run still going with scient_compute_output.",
+    "scient_compute_run_file": "Run a saved script (e.g. analysis.py) from a clean start in the project environment and record it under the file. It reads parameters as JSON from SCIENT_PARAMETERS; sweep with one call per setting. Read a run still going with scient_compute_output. For notebooks use scient_notebook_run.",
+    "scient_compute_save": "Save the code that succeeded in your chat's Compute session, in the order it ran, as a new project script with %% cells (.py, .r, .jl, .sql, .m) or a notebook with outputs (.ipynb). Tidy it, then run it. Rerunning repeats its writes to outside services.",
+    "scient_compute_setup": "Add a missing Python package, or install Scient-managed scientific Python (NumPy, pandas, SciPy, Matplotlib and more) and its Toolkits. After ModuleNotFoundError, pass `package` and the `session` that failed. If it runs the project's virtual environment, Scient adds the package there with uv and to the project's manifest, if any (not with `into: scient`); otherwise beside that Python, never into it. The next run finds it without a restart. Never pip install into the user's own Python. A first managed install takes minutes; call again for progress."
+  },
+  "parameters": {
+    "file": "The file, relative to the project root.",
+    "save": "The new file, relative to the project root. An existing file is refused.",
+    "package": "As pip names it (scikit-learn for sklearn), no version.",
+    "session": "From scient_compute_sessions or an earlier run.",
+    "fileSession": "Run it in this live session instead, using and keeping its variables."
+  },
+  "notice": "Variables, imports and data held in memory are gone; files on disk are unchanged. Re-run your setup code before using names from earlier runs.",
+  "closed": "Closed to make room for another session.",
+  "missing": "The package name can differ from the import name."
+}
