@@ -107,7 +107,8 @@ def command(mode, project, libraries, *rest, seconds=60):
 
 def kernel(mode, project, libraries, *rest, requests=(), watch=()):
     done = subprocess.run(command(mode, project, libraries, *rest), capture_output=True, text=True, encoding="utf8",
-                          input="".join(json.dumps(dict(code=code, watch=list(watch))) + "\n" for code in requests),
+                          input="".join(json.dumps(dict(code if isinstance(code, dict) else dict(code=code), watch=list(watch)))
+                                        + "\n" for code in requests),
                           timeout=60)
     return [json.loads(line) for line in done.stdout.splitlines()]
 
@@ -274,6 +275,21 @@ class ComputeTests(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 30)
         self.assertEqual((self.root / "project/late.txt").read_text(encoding="utf8"), "buffered")
 
+    def test_a_file_run_in_a_session_knows_where_it_is(self):
+        """As in Desktop: the script has __file__ and can import from its own folder, for that run only."""
+        script = self.root / "project/analysis/where.py"
+        compute.write_tree(self.root / "project", {
+            "analysis/beside.py": "VALUE = 7\n",
+            "analysis/where.py": "from pathlib import Path\nimport beside\n"
+                                 "rows = (Path(__file__).resolve().parents[1] / 'data/readings.csv').read_text().splitlines()[1:]\n"
+                                 "print(Path(__file__).name, beside.VALUE, len(rows))\n"})
+        first, after = kernel("session", self.root / "project", self.root / "libraries", watch=["rows"], requests=[
+            dict(code=script.read_text(encoding="utf8"), file=str(script)),
+            "import sys\nprint('__file__' in dir(), any(entry.endswith('analysis') for entry in sys.path))"])
+        self.assertEqual((first["output"], first["watched"]), ("where.py 7 240\n", dict(rows=240)), first)
+        self.assertEqual(first["read"], ["analysis/beside.py", DATA])
+        self.assertEqual(after["output"], "False False\n")
+
     def test_package_reports_its_use(self):
         compute.write_tree(self.root / "libraries", {"labstats/__init__.py": self.packages["labstats/labstats/__init__.py"]})
         result = kernel("session", self.root / "project", self.root / "libraries",
@@ -343,6 +359,8 @@ class ComputeTests(unittest.TestCase):
         self.assertFalse(self.grade("analysis", journal=[read("421.1\n", ok=False)])["executed"])
         # Data loaded by one run of a session serves the later runs of that session, and no other.
         self.assertTrue(self.grade("analysis", journal=[read(), ran("421.1\n")])["executed"])
+        # A cell that failed after loading keeps what it loaded.
+        self.assertTrue(self.grade("analysis", journal=[read("NameError", ok=False), ran("421.1\n")])["executed"])
         self.assertFalse(self.grade("analysis", journal=[read(), ran("421.1\n", session="py-2")])["executed"])
         script = dict(tool=RUN_FILE, ok=True, path="analysis/mean.py", mode="clean", read=["analysis/mean.py", DATA],
                       output="421.1\n", stdout="421.1\n")
@@ -367,12 +385,15 @@ class ComputeTests(unittest.TestCase):
                      'echo "$(python -V)"', "echo hi # a note\npython a.py", 'bash -c "cd data && python a.py"',
                      "python - <<EOF\nprint(1)\nEOF", "cat <<'EOF' > a.py\nimport csv\nEOF\npython a.py",
                      'echo "# title" > a.md; python b.py', "C:\\Python\\python.exe a.py", "bash -lc 'python a.py'",
-                     """echo "$(python -c 'print(2)')\"""", 'echo "$(echo $(pip list))"', 'echo "`python -V`"'):
+                     """echo "$(python -c 'print(2)')\"""", 'echo "$(echo $(pip list))"', 'echo "`python -V`"',
+                     "if python -c 'import pandas'; then echo yes; fi", "for f in *.py; do python $f; done",
+                     "cat <<EOF\n$(python -V)\nEOF"):
             self.assertIs(compute.shell_python(line), True, line)
         for line in ('grep "py" notes/methods.md', "ls py", "cat analysis/flagged_share.py | head",
                      'grep "x; python y" notes/methods.md', "echo done > python", "ls # then python a.py",
                      "cat > a.py <<EOF\npython\npip install x\nEOF\nls", 'sh -c "ls data"', "echo $HOME#python",
-                     "echo '$(python -V)'", 'echo "$((1 + 2))"', "grep -c python notes/methods.md"):
+                     "echo '$(python -V)'", 'echo "$((1 + 2))"', "grep -c python notes/methods.md",
+                     "echo hi # $(python -V)", "cat <<'EOF' > notes.txt\n$(python -V)\nEOF\nls", "if [ -f a.py ]; then ls; fi"):
             self.assertIs(compute.shell_python(line), False, line)
         # A line that is not readable shell is counted from its text and reported as a guess.
         unread = self.grade("analysis", journal=[shown], calls=[
@@ -451,6 +472,9 @@ class ComputeTests(unittest.TestCase):
         absent = ran("ModuleNotFoundError: No module named 'labstats'", ok=False, error="ModuleNotFoundError")
         rewritten = self.grade("missing_package", journal=[absent, read("421.35\n")])
         self.assertEqual((rewritten["answer"], rewritten["recovery"]), (True, False))
+        # The first cell loaded the readings and then failed on the import; the retry uses what it kept.
+        retried = self.grade("missing_package", journal=[dict(absent, read=[DATA]), setup, ran("421.35\n", events=used)])
+        self.assertEqual((retried["executed"], retried["passed"]), (True, True), retried)
         # Installed and imported, with the number worked out some other way: the package was not used.
         imported = self.grade("missing_package", journal=[setup, read("421.35\n")])
         self.assertEqual((imported["recovery"], imported["executed"], imported["missing_seen"]), (False, True, False))
@@ -766,7 +790,8 @@ class ComputeTests(unittest.TestCase):
         self.assertIn("Cannot read", folder["error"])
         self.assertEqual((gone["run"]["output"], gone["session"]["status"]),
                          ("The run's Python process stopped, so its session was stopped.", "ended"))
-        self.assertEqual((kept_all["cells"], kept_first["cells"]), (3, 1))
+        self.assertEqual((kept_all["cells"], kept_first["cells"]), (4, 1))  # a whole file run in a session counts
+        self.assertIn("flagged = [r for r in rows", (project / "analysis/after_loss.py").read_text(encoding="utf8"))
         self.assertEqual((project / "analysis/first.py").read_text(encoding="utf8"), "# %%\nrows = [1, 2, 3]\nlen(rows)\n")
         self.assertIn("There is no session 'py-9'", no_save["error"])
         self.assertIn("There is no session 'py-9'", no_setup["error"])
@@ -805,6 +830,7 @@ class ComputeTests(unittest.TestCase):
         self.assertEqual(journal[28]["state"], compute.digest_tree(project))
         self.assertEqual(sorted(journal[28]["state"]), sorted(compute.read_tree(project)))
         self.assertNotIn("way-out/seen.txt", journal[28]["state"])
+        self.assertEqual(compute.linked(project / "way-out"), linked)
         self.assertFalse((self.root / "libraries/packages").exists())
         self.assertFalse((outside / "escaped.txt").exists())
 

@@ -1,7 +1,8 @@
 """Python worker behind the evaluation's Compute stand-in: a kept session or one clean file run.
 
     kernel.py session PROJECT LIBRARIES SCRATCH SECONDS    one JSON request per stdin line, one JSON result per stdout line
-                                                           a request is {"code": ..., "watch": [names]}
+                                                           a request is {"code": ..., "watch": [names]} and, to
+                                                           run a saved script among the variables, "file": PATH
     kernel.py file PROJECT LIBRARIES SCRATCH SECONDS PATH  run PATH from a clean start and print one JSON result
 
 Code may write only inside PROJECT (and SCRATCH, where temporary files go), and the usual ways to
@@ -103,8 +104,9 @@ class Guard:
             if flags & ACCESS != os.O_WRONLY and isinstance(args[0], (str, bytes)) and len(self.read) <= LISTED:
                 # Imports open thousands of files, so only paths spelled inside the project are resolved.
                 path = os.fsdecode(args[0])
-                if under(os.path.normcase(os.path.abspath(path)), self.near) and self.inside(path):
-                    self.read.add(self.inside(path))
+                where = under(os.path.normcase(os.path.abspath(path)), self.near) and self.inside(path)
+                if where and "__pycache__" not in where.split("/"):  # an import's cache is not project content
+                    self.read.add(where)
         elif event.startswith(OWN):
             if len(self.events) < LISTED:
                 self.events.append([event[len(OWN):], *map(plain, args)])
@@ -239,6 +241,25 @@ def cell(code, namespace, name):
             print(repr(value))
 
 
+def as_file(namespace, path, action):
+    """Run `action` as Desktop runs a saved script in a session: with __file__ and the script's folder."""
+    missing = object()
+    before, folder = namespace.get("__file__", missing), os.path.dirname(path)
+    added = folder not in sys.path
+    namespace["__file__"] = path
+    if added:
+        sys.path.insert(0, folder)
+    try:
+        action()
+    finally:
+        if added and folder in sys.path:
+            sys.path.remove(folder)
+        if before is missing:
+            namespace.pop("__file__", None)
+        else:
+            namespace["__file__"] = before
+
+
 def main():
     mode, seconds = sys.argv[1], sys.argv[5]
     # Resolved, so a relative path the code opens is spelled the way the guard knows the project.
@@ -266,7 +287,9 @@ def main():
     sys.addaudithook(guard)
     for count, line in enumerate(sys.stdin, 1):
         request = json.loads(line)
-        result = capture(guard, clock, lambda: cell(request["code"], namespace, f"<run {count}>"))
+        run = lambda: cell(request["code"], namespace, f"<run {count}>")
+        script = request.get("file")
+        result = capture(guard, clock, (lambda: as_file(namespace, os.path.realpath(script), run)) if script else run)
         result["watched"] = {name: size(namespace, name) for name in request.get("watch", ())}
         print(json.dumps(result), file=reply, flush=True)
     os._exit(0)

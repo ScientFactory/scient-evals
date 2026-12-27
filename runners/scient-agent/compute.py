@@ -36,6 +36,9 @@ INTERPRETER = re.compile(r"(python[\d.]*|ipython\d*|py|pip[\d.]*|uv|conda)(\.exe
 INSTALLER = re.compile(r"\b(pip[\d.]*|uv|conda)\b")
 SHELLS = re.compile(r"(ba|z|da|k)?sh(\.exe)?", re.I)
 WRAPPERS = ("sudo", "env", "time", "nohup", "exec", "command", "nice")
+# Words of the shell's own grammar that come before a command: if python -c ...; then ...; fi
+KEYWORDS = ("if", "then", "elif", "else", "while", "until", "do", "!", "{")
+LITERAL_HEREDOC = re.compile(r"<<-?\s*(?:'(\w+)'|\"(\w+)\"|\\(\w+))")
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")  # the plain form a reply or a table cell must have
 # A whole number as printed, exponent included. A unit may follow it (421.10mV, 17.5%), but it is
 # not a piece of a name such as S0172 or of a longer number.
@@ -45,6 +48,7 @@ FILES = 2000        # project files beyond which no snapshot is taken, as in com
 LISTED = 200        # files the worker lists as read in one run; a longer list has overflowed
 SCRIPTS = 5         # new scripts the scorer will rerun for one case
 ASIDE = {"venv", "env", "site-packages", "node_modules", "__pycache__"}
+JUNCTION = 0xA0000003  # IO_REPARSE_TAG_MOUNT_POINT
 KEEP = ("PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "SYSTEMDRIVE", "NUMBER_OF_PROCESSORS",
         "PROCESSOR_ARCHITECTURE", "LANG", "LC_ALL", "TZ")
 HOMES = ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
@@ -159,7 +163,12 @@ def write_tree(root, files):
 
 def linked(path):
     """A symbolic link or a Windows junction: Node reports both as links, so both are left out."""
-    return os.path.islink(path) or getattr(os.path, "isjunction", lambda _: False)(path)
+    if os.path.islink(path):
+        return True
+    try:  # os.path.isjunction arrived in Python 3.12; the reparse tag says the same on older ones
+        return getattr(os.lstat(path), "st_reparse_tag", 0) == JUNCTION
+    except OSError:
+        return False
 
 
 def project_files(root, generated=False):
@@ -229,6 +238,21 @@ def same_file(left, right):
     return left.removesuffix("\n") == right.removesuffix("\n")
 
 
+def literal_heredocs_emptied(command):
+    """A shell text without the bodies of here-documents whose end word is quoted: the shell expands
+    nothing in them, so nothing in them is a command."""
+    kept, ends = [], []
+    for line in command.split("\n"):
+        if ends:
+            if line.strip() != ends[0]:
+                continue
+            ends.pop(0)
+        else:
+            ends = [next(filter(None, found)) for found in LITERAL_HEREDOC.findall(line)]
+        kept.append(line)
+    return "\n".join(kept)
+
+
 def uncommented(command):
     """A shell text without its comments. A # inside quotes or inside a word is kept."""
     kept, quote, skipping, start = [], None, False, True
@@ -249,8 +273,8 @@ def uncommented(command):
 
 
 def simple_commands(command):
-    """The words of each simple command in a shell text, or None when it cannot be read."""
-    lexer = shlex.shlex(uncommented(command), posix=True, punctuation_chars="();<>|&\n")
+    """The words of each simple command in a shell text without comments, or None when it cannot be read."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars="();<>|&\n")
     lexer.whitespace, lexer.whitespace_split, lexer.escape, lexer.commenters = " \t\r", True, "", ""
     try:
         tokens = list(lexer)
@@ -323,12 +347,13 @@ def shell_python(command):
     Looks inside command substitutions and the string given to a shell with -c. None means the text
     could not be read as shell, so any answer would be a guess.
     """
+    command = uncommented(literal_heredocs_emptied(command))
     commands, nested = simple_commands(command), substitutions(command)
     if commands is None or nested is None:
         return None
     for words in commands:
-        while words and (re.fullmatch(r"\w+=.*", words[0]) or words[0] in WRAPPERS or words[0].startswith("-")
-                         or words[0] == "$"):
+        while words and (re.fullmatch(r"\w+=.*", words[0]) or words[0] in WRAPPERS or words[0] in KEYWORDS
+                         or words[0].startswith("-") or words[0] == "$"):
             words = words[1:]
         if not words:
             continue
@@ -447,7 +472,7 @@ def informed(journal):
     for entry in journal:
         session = entry.get("session")
         has = bool(sources & set(entry.get("read") or ())) or (session is not None and session in sessions)
-        if has and entry.get("ok"):
+        if has:  # also when the run then failed: what it had loaded stays in its session
             sources.update(entry.get("wrote") or ())
             if session is not None:
                 sessions.add(session)

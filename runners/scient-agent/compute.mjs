@@ -205,7 +205,7 @@ const outcome = (result) => ({
   output: shown(result), stdout: result.stdout,
   ...(result.watched && { watched: result.watched }),
 });
-const request = (code) => JSON.stringify({ code, watch: config.watch ?? [] }) + "\n";
+const request = (code, file) => JSON.stringify({ code, watch: config.watch ?? [], ...(file && { file }) }) + "\n";
 
 async function run({ code, session }) {
   applyControl();
@@ -263,7 +263,7 @@ async function runFile({ path: file, session }) {
   // What the run started from, so credit goes only to the code and inputs that actually ran.
   const before = snapshot();
   const running = stateful ? live : worker("file", [target]);
-  if (stateful) running.child.stdin.write(request(source));
+  if (stateful) running.child.stdin.write(request(source, target));
   const result = await answer(running);
   if (!stateful) running.child.kill();
   if (typeof result === "string") {
@@ -271,6 +271,8 @@ async function runFile({ path: file, session }) {
     record({ ...entry, source, ok: false, error: result });
     return reply({ runtime: "python", run: { run: entry.run, status: "failed", output: `${stopped(result)}.` }, wrote: [] });
   }
+  // As in Desktop, a whole file run in a session is part of what saving that session keeps.
+  if (stateful && result.ok) history.get(session).push(source);
   const done = outcome(result);
   record({ ...entry, source, ...done, before, state: snapshot() });
   return reply({
@@ -301,7 +303,7 @@ async function save({ path: file, session }) {
   if (!relative.endsWith(".py")) return refuse("unsupported", "This evaluation saves Python scripts (.py) only.");
   const target = path.join(PROJECT, relative);
   if (existsSync(target)) return refuse("exists", `'${relative}' already exists. Choose a new path.`);
-  if (cells.length === 0) return refuse("empty", "This chat's Compute session has no successful runs to save.");
+  if (cells.length === 0) return refuse("empty", "Nothing has run successfully in this session yet.");
   mkdirSync(path.dirname(target), { recursive: true });
   writeFileSync(target, cells.map((code) => `# %%\n${code.trimEnd()}\n`).join("\n"));
   record({ ...entry, ok: true });
