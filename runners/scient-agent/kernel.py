@@ -10,10 +10,11 @@ process, and the process ends with its last run whatever threads the code left b
 an audit hook: it prevents accidents by the evaluated model, and is not a security boundary. Run
 the worker from a folder of its own (compute.stage_worker), so the code cannot import the scorer.
 
-Each result also says what the run did, for the scorer: project files it opened to read (`read`),
-changed (`wrote`) or wrote afresh (`rewrote`), `scient_eval.*` audit events raised by the
-evaluation's own package (`events`), and the length of each watched session variable afterwards
-(`watched`).
+Each result also says what the run did, for the scorer: project files it opened to read (`read`)
+or to change (`wrote`), the ones it really gave a new content (`rewrote`), `scient_eval.*` audit
+events raised by the evaluation's own package (`events`), and the length of each watched session
+variable afterwards (`watched`). An audit event comes before its operation and says nothing of
+whether it worked, so `rewrote` is checked against the file afterwards.
 """
 import ast
 import contextlib
@@ -46,8 +47,18 @@ METADATA = ("os.chmod", "os.chown", "os.utime", "shutil.copymode", "shutil.copys
 # These put a whole new content at their target, as opening a file to truncate it does.
 REPLACES = ("os.rename", "shutil.move", "shutil.copyfile")
 OWN = "scient_eval."
-LISTED = 200
+LISTED = 200  # files listed as read in one run; one more is kept, to show that the list overflowed
 WRITE = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
+ACCESS = os.O_WRONLY | os.O_RDWR
+
+
+def signature(full):
+    """What tells one content of a file from the next, or None when there is no file."""
+    try:
+        found = os.stat(full)
+    except OSError:
+        return None
+    return found.st_mtime_ns, found.st_size, found.st_ino
 
 
 def under(full, folder):
@@ -63,7 +74,7 @@ class Guard:
     def start(self):
         """Forget the last run's record."""
         self.blocked, self.raised, self.events = [], [], []
-        self.wrote, self.rewrote, self.read = set(), set(), set()
+        self.wrote, self.read, self.fresh = set(), set(), {}
 
     def inside(self, target):
         """The project-relative path, None where a write needs no record, or False outside the project."""
@@ -85,12 +96,15 @@ class Guard:
 
     def __call__(self, event, args):
         if event == "open":
-            if isinstance(args[2], int) and args[2] & WRITE:
-                self.change(event, args[:1], fresh=bool(args[2] & os.O_TRUNC))
-            elif isinstance(args[0], str) and len(self.read) < LISTED:
+            flags = args[2] if isinstance(args[2], int) else 0
+            if flags & WRITE:
+                self.change(event, args[:1], fresh=bool(flags & os.O_TRUNC))
+            # A file opened for both, as with "r+", is read as well.
+            if flags & ACCESS != os.O_WRONLY and isinstance(args[0], (str, bytes)) and len(self.read) <= LISTED:
                 # Imports open thousands of files, so only paths spelled inside the project are resolved.
-                if under(os.path.normcase(os.path.abspath(args[0])), self.near) and self.inside(args[0]):
-                    self.read.add(self.inside(args[0]))
+                path = os.fsdecode(args[0])
+                if under(os.path.normcase(os.path.abspath(path)), self.near) and self.inside(path):
+                    self.read.add(self.inside(path))
         elif event.startswith(OWN):
             if len(self.events) < LISTED:
                 self.events.append([event[len(OWN):], *map(plain, args)])
@@ -100,8 +114,8 @@ class Guard:
         elif event.startswith(CHANGES):
             second = event in TARGET_SECOND
             self.change(event, args[1:2] if second else args[:2], event not in METADATA)
-            if event.startswith(REPLACES) and self.inside(args[1]):
-                self.rewrote.add(self.inside(args[1]))
+            if event.startswith(REPLACES):
+                self.change(event, args[1:2], content=False, fresh=True)
         elif event.startswith(DENIED):
             self.refuse(event)
 
@@ -112,8 +126,13 @@ class Guard:
                 self.refuse(event)
             if where and content:
                 self.wrote.add(where)
-            if where and fresh:
-                self.rewrote.add(where)
+            if where and fresh and where not in self.fresh:
+                full = os.path.realpath(os.fsdecode(target))
+                self.fresh[where] = (full, signature(full))  # as it was before the first attempt
+
+    def rewrote(self):
+        """The files that an attempt to write them afresh did change."""
+        return sorted(where for where, (full, was) in self.fresh.items() if signature(full) not in (None, was))
 
     def ended(self, exc):
         """Whether a refusal ended the run. Libraries catch many of their own refused probes."""
@@ -204,7 +223,7 @@ def capture(guard, clock, action, finish=None):
         finish()
     clock["started"] = None
     return dict(ok=error is None, output=out.getvalue()[-8000:], stdout=plain.getvalue()[-8000:], error=error,
-                denied=denied, blocked=guard.blocked, wrote=sorted(guard.wrote), rewrote=sorted(guard.rewrote),
+                denied=denied, blocked=guard.blocked, wrote=sorted(guard.wrote), rewrote=guard.rewrote(),
                 read=sorted(guard.read), events=guard.events)
 
 

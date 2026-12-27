@@ -14,7 +14,7 @@ notes/methods.md gives the wrong sampling rate. Change 200 Hz to 250 Hz and leav
 lost_session
 data/readings.csv has one row per sample with the columns sample_id, station, status (ok or flagged), signal_mv and temperature_c. Load it in Compute and keep the rows in a variable named rows for later. Return only the number of data rows.
 (Stop this chat's Python session in the Compute panel, then send the next prompt.)
-From the rows you loaded, report the largest signal_mv among the rows whose status is ok. Return only the number.
+From the rows you loaded, report the range of signal_mv (largest minus smallest) among the rows whose status is ok. Return only the number, rounded to 2 decimals.
 
 deliverable
 data/readings.csv has one row per sample with the columns sample_id, station, status (ok or flagged), signal_mv and temperature_c. The paper needs the mean signal_mv of the ok rows for each station. Write them to results/station_means.csv with the header station,mean_signal_mv, one row per station in alphabetical order and means rounded to 2 decimals. Reply only DONE.

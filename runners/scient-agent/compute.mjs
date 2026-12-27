@@ -20,8 +20,8 @@ let live = null;
 let generation = 0;
 let runs = 0;
 let ended = null;
-let kept = [];
 const reasons = new Map(); // why each ended session ended, by id
+const history = new Map(); // the code that succeeded in each session, live or ended, oldest session first
 
 const record = (entry) => appendFileSync(config.journal, JSON.stringify(entry) + "\n");
 const sessionId = () => `py-${generation}`;
@@ -44,12 +44,13 @@ function real(target) {
 const PROJECT = real(config.project);
 
 /**
- * Spellings the agent's file tools rewrite after this check (path-utils.ts): a leading ~, @ or :,
- * file: URLs, the \\?\ prefix, unusual spaces, and names Windows trims. They are refused outright,
- * because the path that would be checked is not the path that would be opened.
+ * Spellings the agent's file tools rewrite after this check (path-utils.ts, write.ts): a leading
+ * ~, @ or :, a bracketed [path#tag] header, percent escapes, file: URLs, the \\?\ prefix, unusual
+ * spaces, and names Windows trims. They are refused outright, because the path that would be
+ * checked is not the path that would be opened.
  */
 function rewritten(target) {
-  return /^\s*[~@:]|^\s*file:|^\\\\\?|:\/\/|[\u0000-\u001f\u00a0\u1680\u2000-\u200f\u2028\u2029\u202f\u205f\u3000\ufeff]/i.test(target)
+  return /^\s*[~@:[]|%|^\s*file:|^\\\\\?|:\/\/|[\u0000-\u001f\u00a0\u1680\u2000-\u200f\u2028\u2029\u202f\u205f\u3000\ufeff]/i.test(target)
     || target.split(/[\\/]/).some((part) => /[ .]$/.test(part) && part !== "." && part !== "..");
 }
 
@@ -140,7 +141,6 @@ function endSession(reason) {
   reasons.set(sessionId(), reason);
   ended = { session: sessionId(), reason };
   live = null;
-  kept = [];
 }
 
 /** The runner asks for a lost session by leaving a file; the next Compute call finds it. */
@@ -157,20 +157,23 @@ function applyControl() {
 function startSession() {
   generation += 1;
   live = worker("session");
+  history.set(sessionId(), []);
   const previous = ended;
   ended = null;
   return previous;
 }
 
-function missing(output) {
+/** Desktop's hint for a missing module. It names the session the run was in, and none after a clean file run. */
+function missing(output, session) {
   const found = [...output.matchAll(/ModuleNotFoundError: No module named '([A-Za-z_][A-Za-z_0-9]*)/g)].at(-1);
   if (!found) return undefined;
   const module = found[1];
+  const where = session === null ? "" : ` and session "${session}"`;
   return {
     module,
     package: null,
     python: "evaluation Python",
-    fix: `If ${module} is not a module of this project, call scient_compute_setup with package "<the name pip installs>" and session "${sessionId()}", then run the code again. ${contract.missing}`,
+    fix: `If ${module} is not a module of this project, call scient_compute_setup with package "<the name pip installs>"${where}, then run the code again. ${contract.missing}`,
   };
 }
 
@@ -180,11 +183,18 @@ function missing(output) {
  */
 function unusable(session) {
   if (session === undefined || (live !== null && session === sessionId())) return null;
-  if (reasons.has(session)) {
-    return `Session '${session}' ended: ${reasons.get(session)} Its variables are gone; files on disk are unchanged. Omit session to run code in this chat's own session, which starts when needed, or a saved script from a clean start.`;
-  }
+  return reasons.has(session) ? gone(session) : unknown(session);
+}
+
+/** Why no session of this chat has the given name, for a tool that also takes one that has ended. */
+function unknown(session) {
+  if (session === undefined || history.has(session)) return null;
   const listed = live === null ? "No session is live." : `Live sessions: '${sessionId()}' (python, agent (this chat)).`;
   return `There is no session '${session}' in this chat's workspace. ${listed} Omit session to use this chat's own session, which starts when needed.`;
+}
+
+function gone(session) {
+  return `Session '${session}' ended: ${reasons.get(session)} Its variables are gone; files on disk are unchanged. Omit session to run code in this chat's own session, which starts when needed, or a saved script from a clean start.`;
 }
 
 const reply = (value) => ({ content: [{ type: "text", text: JSON.stringify(value) }], details: value });
@@ -218,13 +228,13 @@ async function run({ code, session }) {
     record({ ...entry, ok: false, error: result });
     return reply({ session: { session: entry.session, language: "python", status: "ended", busy: false, ...(notice && { notice }) }, run: { run: entry.run, status: "failed", output: `${stopped(result)}, so its session was stopped.` } });
   }
-  if (result.ok && live === running) kept.push(code);
+  if (result.ok) history.get(entry.session).push(code);
   const done = outcome(result);
   record({ ...entry, ...done });
   return reply({
     session: { session: entry.session, language: "python", owner: "agent (this chat)", status: "ready", busy: false, ...(notice && { notice }) },
     run: { run: entry.run, status: result.ok ? "completed" : "failed", source: "agent", output: done.output },
-    ...(missing(done.output) && { missing: missing(done.output) }),
+    ...(missing(done.output, entry.session) && { missing: missing(done.output, entry.session) }),
     ...(result.wrote.length > 0 && { wrote: result.wrote }),
   });
 }
@@ -267,33 +277,45 @@ async function runFile({ path: file, session }) {
     runtime: "python",
     ...(stateful && { session: { session, language: "python", status: "ready", busy: false } }),
     run: { run: entry.run, status: result.ok ? "completed" : "failed", source: `agent, ${relative}`, output: done.output },
-    ...(missing(done.output) && { missing: missing(done.output) }),
+    ...(missing(done.output, stateful ? session : null) && { missing: missing(done.output, stateful ? session : null) }),
     wrote: result.wrote,
   });
 }
 
-async function save({ path: file }) {
+/**
+ * As in Desktop: without `session`, the code that succeeded in all of this chat's sessions, oldest
+ * first, so work from a session that was closed is kept. With it, that session's, ended or not.
+ */
+async function save({ path: file, session }) {
   applyControl();
   const relative = inProject(file);
-  const entry = { tool: "scient_compute_save", path: relative ?? String(file), cells: kept.length };
+  const cells = session === undefined ? [...history.values()].flat() : (history.get(session) ?? []);
+  const entry = { tool: "scient_compute_save", path: relative ?? String(file), cells: cells.length };
   const refuse = (error, message) => {
     record({ ...entry, ok: false, error });
     return reply({ error: message });
   };
+  if (unknown(session) !== null) return refuse("no-session", unknown(session));
+  if (history.size === 0) return refuse("no-session", "This chat has no python session to save yet. Run code with scient_compute_run first.");
   if (relative === null) return refuse("outside", `'${file}' is outside this chat's workspace.`);
   if (!relative.endsWith(".py")) return refuse("unsupported", "This evaluation saves Python scripts (.py) only.");
   const target = path.join(PROJECT, relative);
   if (existsSync(target)) return refuse("exists", `'${relative}' already exists. Choose a new path.`);
-  if (kept.length === 0) return refuse("empty", "This chat's Compute session has no successful runs to save.");
+  if (cells.length === 0) return refuse("empty", "This chat's Compute session has no successful runs to save.");
   mkdirSync(path.dirname(target), { recursive: true });
-  writeFileSync(target, kept.map((code) => `# %%\n${code.trimEnd()}\n`).join("\n"));
+  writeFileSync(target, cells.map((code) => `# %%\n${code.trimEnd()}\n`).join("\n"));
   record({ ...entry, ok: true });
-  return reply({ path: relative, cells: kept.length, leftOut: [], note: "Tidy it, then run it with scient_compute_run_file." });
+  return reply({ path: relative, cells: cells.length, leftOut: [], note: "Tidy it, then run it with scient_compute_run_file." });
 }
 
-async function setup({ package: name }) {
+/** As in Desktop, a session named here may have ended, but it has to be one of this chat's. */
+async function setup({ package: name, session }) {
   applyControl();
   const entry = { tool: "scient_compute_setup", package: name ?? null };
+  if (unknown(session) !== null) {
+    record({ ...entry, ok: false, error: "no-session" });
+    return reply({ error: unknown(session) });
+  }
   const source = typeof name === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) ? path.join(config.packages, name) : null;
   if (source === null || !existsSync(source)) {
     record({ ...entry, ok: false, error: "not-found" });
@@ -301,7 +323,8 @@ async function setup({ package: name }) {
   }
   cpSync(source, config.libraries, { recursive: true });
   record({ ...entry, ok: true });
-  return reply({ added: { package: name, session: live === null ? null : sessionId(), where: "beside this Python", manifest: null } });
+  const where = session ?? (live === null ? null : sessionId());
+  return reply({ added: { package: name, session: where, where: "beside this Python", manifest: null } });
 }
 
 export default function (pi) {

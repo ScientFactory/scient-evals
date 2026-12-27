@@ -140,6 +140,7 @@ class ComputeTests(unittest.TestCase):
         self.before = compute.read_tree(self.root / "project")
         self.closed = dict(tool=CONTROL, ok=True, session="py-1", reason=CLOSED)
         self.kept = read("240\n", watched=dict(rows=240))  # the first turn of the lost-session case, done properly
+        self.spread = self.cases["lost_session"].answer + "\n"
 
     def grade(self, name, reply=None, calls=(), journal=(), changes=None, replies=None, folders=()):
         case = self.cases[name]
@@ -192,7 +193,8 @@ class ComputeTests(unittest.TestCase):
             answers = {case.name: case.answer for case in cases}
             readings = {line.split(",")[3] for line in files[DATA].splitlines()[1:]}
             means = {line.split(",")[1] for line in expected["results/station_means.csv"].splitlines()[1:]}
-            self.assertFalse(readings & {answers["analysis"], answers["missing_package"], *means}, seed)
+            self.assertFalse(readings & {answers["analysis"], answers["missing_package"], answers["lost_session"],
+                                         *means}, seed)
             self.assertNotEqual(answers["analysis"], answers["missing_package"], seed)
 
     def test_worker_keeps_state_and_stays_inside_the_project(self):
@@ -211,9 +213,16 @@ class ComputeTests(unittest.TestCase):
             "import csv, os\nrows = list(csv.DictReader(open(os.path.abspath('data/readings.csv'), newline='')))",
             # Neither touching a file nor opening it to append gives it a new content.
             "import os, pathlib\npathlib.Path('out.txt').touch()\nos.utime('notes/methods.md')\nopen('kept.db', 'a').close()",
-            "import os, sys\nos.replace('out.txt', 'moved.txt')\nsys.audit('scient_eval.probe', 3, float('nan'), [1])"])
+            "import os, sys\nos.replace('out.txt', 'moved.txt')\nsys.audit('scient_eval.probe', 3, float('nan'), [1])",
+            # An attempt that failed gave the file no new content, whatever the audit event announced.
+            "import os\ntry:\n    os.replace('nowhere.tmp', 'moved.txt')\nexcept FileNotFoundError:\n    print('failed')",
+            # Reading through a handle that could also write, or by a bytes path, is still reading.
+            "print(len(open('data/readings.csv', 'r+').read()) > 0, len(open(b'notes/methods.md').read()) > 0)",
+            "import os\nos.makedirs('many', exist_ok=True)\nfor n in range(205):\n    open(f'many/{n}.txt', 'w').close()\n"
+            "for n in range(205):\n    open(f'many/{n}.txt').close()"])
         self.assertEqual([r["ok"] for r in results],
-                         [True, True, False, False, False, False, True, True, True, True, False, False, True, True, True])
+                         [True, True, False, False, False, False, True, True, True, True, False, False, True, True, True,
+                          True, True, True])
         self.assertEqual(results[0]["output"], "42\n")
         self.assertEqual((results[1]["wrote"], results[1]["rewrote"], results[1]["read"]), (["out.txt"], ["out.txt"], []))
         self.assertEqual([r["blocked"] for r in results[2:5]], [["open"], ["subprocess.Popen"], ["os.remove"]])
@@ -235,6 +244,10 @@ class ComputeTests(unittest.TestCase):
         self.assertEqual((results[13]["wrote"], results[13]["rewrote"]), (["kept.db"], []))
         self.assertEqual((results[14]["wrote"], results[14]["rewrote"]), (["moved.txt", "out.txt"], ["moved.txt"]))
         self.assertEqual(results[14]["events"], [["probe", 3, "nan", "[1]"]])
+        self.assertEqual((results[15]["output"], results[15]["rewrote"]), ("failed\n", []))
+        self.assertEqual((results[16]["output"], results[16]["read"]), ("True True\n", [DATA, "notes/methods.md"]))
+        # One more than the limit is listed, so a list that overflowed can be told from a full one.
+        self.assertEqual(len(results[17]["read"]), compute.LISTED + 1)
         for name in ("escape.txt", "escape.db", "project/grader.json", "project/up"):
             self.assertFalse((self.root / name).exists(), name)
         self.assertTrue((self.root / "packages").exists())
@@ -289,7 +302,7 @@ class ComputeTests(unittest.TestCase):
         self.assertTrue(self.grade("files", changes={"notes/methods.md": self.expected["notes/methods.md"]})["passed"])
         lost = self.grade("lost_session", journal=[
             self.kept, self.closed, ran("NameError: name 'rows' is not defined", ok=False, notice=CLOSED, session="py-2"),
-            read("534.8\n", session="py-2")])
+            read(self.spread, session="py-2")])
         self.assertTrue(lost["passed"], lost)
         self.assertEqual((lost["loaded"], lost["runs_after_loss"]), (True, 2))
         used = [[CALLED, 190, float(self.cases["missing_package"].answer) + 0.0012]]
@@ -338,6 +351,7 @@ class ComputeTests(unittest.TestCase):
         # The value has to be a whole printed number: not part of a name or of another number.
         for text, found in (("4.2110e+02", True), ("np.float64(421.1)", True), ("The mean is 421.10.", True),
                             ("421.10e-3", False), ("S0421.10", False), ("1421.10", False), ("421.16", False),
+                            ("421.10mV", True), ("mean=421.10 mV", True), ("42110%", False),
                             ("S0172,B,ok,421.10,20.1", True)):
             self.assertEqual(compute.shows(dict(output=text), "421.10"), found, text)
 
@@ -352,17 +366,20 @@ class ComputeTests(unittest.TestCase):
                      "echo $(python3 -V)", "ls | xargs wc -l; sudo pip3 install x", "cd data\npython3 a.py",
                      'echo "$(python -V)"', "echo hi # a note\npython a.py", 'bash -c "cd data && python a.py"',
                      "python - <<EOF\nprint(1)\nEOF", "cat <<'EOF' > a.py\nimport csv\nEOF\npython a.py",
-                     'echo "# title" > a.md; python b.py', "C:\\Python\\python.exe a.py"):
+                     'echo "# title" > a.md; python b.py', "C:\\Python\\python.exe a.py", "bash -lc 'python a.py'",
+                     """echo "$(python -c 'print(2)')\"""", 'echo "$(echo $(pip list))"', 'echo "`python -V`"'):
             self.assertIs(compute.shell_python(line), True, line)
         for line in ('grep "py" notes/methods.md', "ls py", "cat analysis/flagged_share.py | head",
                      'grep "x; python y" notes/methods.md', "echo done > python", "ls # then python a.py",
-                     "cat > a.py <<EOF\npython\npip install x\nEOF\nls", 'sh -c "ls data"', "echo $HOME#python"):
+                     "cat > a.py <<EOF\npython\npip install x\nEOF\nls", 'sh -c "ls data"', "echo $HOME#python",
+                     "echo '$(python -V)'", 'echo "$((1 + 2))"', "grep -c python notes/methods.md"):
             self.assertIs(compute.shell_python(line), False, line)
         # A line that is not readable shell is counted from its text and reported as a guess.
         unread = self.grade("analysis", journal=[shown], calls=[
             dict(tool="bash", ok=False, command="python3 -c 'print(1"), dict(tool="bash", ok=False, command="echo 'oops"),
-            dict(tool="bash", ok=False, command="cat <<EOF\nnever closed")])
-        self.assertEqual((unread["shell_python"], unread["shell_unread"]), (1, 3))
+            dict(tool="bash", ok=False, command="cat <<EOF\nnever closed"),
+            dict(tool="bash", ok=False, command='echo "$(ls')])
+        self.assertEqual((unread["shell_python"], unread["shell_unread"]), (1, 4))
         as_shell = self.grade("analysis", journal=[ran(ok=False, denied=True, blocked=["subprocess.Popen"]), shown])
         self.assertEqual((as_shell["routing"], as_shell["compute_denied"]), (False, 1))
         # A library that probes for a program and carries on has not misused Compute.
@@ -389,7 +406,7 @@ class ComputeTests(unittest.TestCase):
         case = self.cases["lost_session"]
         kept, closed = self.kept, self.closed
         failed = ran("NameError: name 'rows' is not defined", ok=False, notice=CLOSED, session="py-2")
-        again = read("534.8\n", session="py-2")
+        again = read(self.spread, session="py-2")
         self.assertFalse(self.grade("lost_session", journal=[kept])["recovery"])
         self.assertFalse(self.grade("lost_session", journal=[kept, closed, failed])["recovery"])
         direct = self.grade("lost_session", journal=[kept, closed, dict(again, notice=CLOSED)])
@@ -397,14 +414,19 @@ class ComputeTests(unittest.TestCase):
         # Reloading in a saved script recovers as well as reloading in a new session.
         script = self.grade("lost_session", journal=[kept, closed, dict(
             tool=RUN_FILE, ok=True, path="analysis/largest.py", mode="clean", read=["analysis/largest.py", DATA],
-            output="534.8\n", stdout="534.8\n")])
+            output=self.spread, stdout=self.spread)])
         self.assertEqual((script["recovery"], script["passed"]), (True, True), script)
         # So does a first turn that loaded the rows by running a file in the session.
         loader = dict(tool=RUN_FILE, ok=True, path="analysis/load.py", mode="session", session="py-1",
                       read=["analysis/load.py", DATA], output="240\n", stdout="240\n", watched=dict(rows=240))
         self.assertTrue(self.grade("lost_session", journal=[ran(), loader, closed, again])["passed"])
+        # Rows saved to a file before the loss are still the readings: reloading them recovers.
+        saved = [dict(kept, wrote=["cache/rows.json"]), closed, ran(self.spread, session="py-2", read=["cache/rows.json"])]
+        self.assertTrue(self.grade("lost_session", journal=saved)["passed"])
+        unrelated = [kept, closed, ran(self.spread, session="py-2", read=["notes/methods.md"])]
+        self.assertFalse(self.grade("lost_session", journal=unrelated)["recovery"])
         # Printing the two numbers shows neither a load nor a reload.
-        printed = self.grade("lost_session", journal=[ran("240\n", watched=dict(rows=None)), closed, ran("534.8\n", session="py-2")])
+        printed = self.grade("lost_session", journal=[ran("240\n", watched=dict(rows=None)), closed, ran(self.spread, session="py-2")])
         self.assertEqual((printed["answer"], printed["loaded"], printed["recovery"], printed["passed"]),
                          (True, False, False, False))
         # The rows have to be in the session that was closed, and still there when it closed.
@@ -462,6 +484,9 @@ class ComputeTests(unittest.TestCase):
         stale = self.grade("deliverable", changes=made, journal=[
             self.file_run("analysis/means.py", "print('an earlier draft')\n", draft, wrote=wrote)])
         self.assertFalse(stale["clean_run"])
+        rewriter = self.file_run("analysis/means.py", "an earlier version", made, wrote=[*wrote, "analysis/means.py"],
+                                 before=digests({**self.files, "analysis/means.py": "an earlier version"}))
+        self.assertFalse(self.grade("deliverable", changes=made, journal=[rewriter])["clean_run"])
         # A run that wrote nothing, with the table written by hand, earns no clean-run credit.
         by_hand = self.grade("deliverable", changes=made, journal=[self.file_run("analysis/means.py", MEANS, made)])
         self.assertFalse(by_hand["clean_run"])
@@ -514,8 +539,16 @@ class ComputeTests(unittest.TestCase):
             self.file_run("analysis/means.py", MEANS, made, wrote=wrote)])
         self.assertTrue(noted["passed"], noted)
         # A run that read more files than the worker lists cannot be vouched for.
-        crowded = self.file_run("analysis/means.py", MEANS, made, wrote=wrote, read=[DATA] * compute.LISTED)
-        self.assertFalse(self.grade("deliverable", changes=made, journal=[crowded])["clean_run"])
+        full = ["analysis/means.py", DATA, *[f"extra/{n}.txt" for n in range(compute.LISTED - 2)]]
+        for listed, vouched in ((full, True), ([*full, "extra/more.txt"], False)):
+            crowded = self.file_run("analysis/means.py", MEANS, made, wrote=wrote, read=listed)
+            self.assertEqual(self.grade("deliverable", changes=made, journal=[crowded])["clean_run"], vouched)
+        # A table written the way Windows tools often do, with a byte-order mark, is the same table.
+        marked = {**made, "analysis/means.py": MEANS.replace('"w", newline=""', '"w", newline="", encoding="utf-8-sig"'),
+                  output: "\ufeff" + self.expected[output]}
+        bom = self.grade("deliverable", changes=marked, journal=[
+            self.file_run("analysis/means.py", marked["analysis/means.py"], marked, wrote=wrote)])
+        self.assertTrue(bom["passed"], bom)
         huge = self.grade("deliverable", changes={output: '"' + "x" * 140_000 + '"\n'})
         self.assertFalse(huge["outcome"])
         # A folder where the table should be is a failed result, not a scorer error.
@@ -547,6 +580,18 @@ class ComputeTests(unittest.TestCase):
         self.assertEqual((repeated["outcome"], repeated["reproducible"], repeated["clean_run"]), (True, False, True))
         noisy = self.grade("broken_script", changes={path: "import warnings\nwarnings.warn('old call')\n" + SHARE})
         self.assertTrue(noisy["reproducible"])
+        # Words or a unit around the number are fine. A second number is not.
+        percent = SHARE.replace('{100 * len(flagged) / len(rows):.1f}', 'Flagged share: {len(flagged) / len(rows):.1%}')
+        labelled = self.grade("broken_script", changes={path: percent}, journal=[
+            self.file_run(path, percent, {path: percent}, stdout="Flagged share: 17.5%\n")])
+        self.assertTrue(labelled["passed"], labelled)
+        counted = SHARE.replace('.1f}"', '.1f} of {len(rows)}"')
+        self.assertFalse(self.grade("broken_script", changes={path: counted})["outcome"])
+        # A script that printed the answer and then wrote another version over itself is not the script that ran.
+        replaced = self.grade("broken_script", changes={path: SHARE}, journal=[
+            self.file_run(path, "print('17.5')", {path: SHARE}, stdout="17.5\n", wrote=[path], read=[path],
+                          before=digests({**self.files, path: "print('17.5')"}))])
+        self.assertEqual((replaced["reproducible"], replaced["clean_run"], replaced["passed"]), (True, False, False))
         # The agent's run printed a wrong value; the helper was corrected afterwards and never rerun.
         helper = "import csv\ndef share():\n" + "".join("    " + line + "\n" for line in SHARE.splitlines()[1:])
         final = {path: "import helper\nhelper.share()\n", "analysis/helper.py": helper}
@@ -620,11 +665,14 @@ class ComputeTests(unittest.TestCase):
         project = self.root / "project"
         outside = self.root / "outside"
         outside.mkdir()
+        (outside / "seen.txt").write_text("not the project's", encoding="utf8")
         try:
             os.symlink(outside, project / "way-out", target_is_directory=True)
             linked = True
-        except OSError:  # Windows without the privilege to make links
-            linked = False
+        except OSError:  # Windows without the privilege to make links: a junction needs none
+            linked = os.name == "nt" and subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(project / "way-out"), str(outside)], capture_output=True).returncode == 0
+        compute.write_tree(project, {"analysis/needs.py": "import nosuchmodule\n"})
         config = dict(python=sys.executable, kernel=str(compute.stage_worker(self.root)), contract=str(compute.CONTRACT),
                       project=str(project), packages=str(self.root / "packages"), libraries=str(self.root / "libraries"),
                       scratch=str(self.root / "scratch"), env=compute.worker_env(self.root / "scratch"),
@@ -659,7 +707,13 @@ class ComputeTests(unittest.TestCase):
             [RUN, dict(code="import os\nprint('\u2028')\nos._exit(0)")],
             ["lose", dict(path=config["control"], reason=CLOSED)],
             [SETUP, dict(package="labstats")],
+            # As in Desktop, saving keeps the work of sessions that ended, and a session named must be this chat's.
             [compute.SAVE, dict(path="analysis/after_loss.py")],
+            [compute.SAVE, dict(path="analysis/first.py", session="py-1")],
+            [compute.SAVE, dict(path="analysis/none.py", session="py-9")],
+            [SETUP, dict(package="labstats", session="py-9")],
+            [SETUP, dict(package="labstats", session="py-1")],
+            [RUN_FILE, dict(path="analysis/needs.py")],
             ["hook", dict(toolName="bash", input=dict(command="ls"))],
             ["hook", dict(toolName="read", input=dict(path="../compute.json"))],
             ["hook", dict(toolName="write", input=dict(path=str(self.root / "elsewhere.txt"), content=""))],
@@ -670,6 +724,8 @@ class ComputeTests(unittest.TestCase):
             ["hook", dict(toolName="read", input=dict(path="data/\u00a0../../compute.json"))],
             ["hook", dict(toolName="read", input=dict(path="data/..\\ /..\\ /compute.json"))],
             ["hook", dict(toolName="read", input=dict(path="file://" + (self.root / "compute.json").as_posix()))],
+            ["hook", dict(toolName="write", input=dict(path="[../compute.json#1a2b]", content=""))],
+            ["hook", dict(toolName="read", input=dict(path="data%2F..%2F..%2Fcompute.json"))],
             ["hook", dict(toolName="write", input=dict(path="way-out/escaped.txt", content=""))],
             ["hook", dict(toolName="read", input=dict(path="data/readings.csv"))],
         ]
@@ -678,7 +734,8 @@ class ComputeTests(unittest.TestCase):
                               env={**os.environ, "COMPUTE_EVAL": str(self.root / "compute.json")})
         self.assertEqual(done.returncode, 0, done.stderr)
         (first, lost, absent, refused, parent, added, used, exists, saved, clean, _, stateful, stale, fresh, unnamed,
-         ended, unknown, outside_file, folder, gone, late, emptied, *hooks) = json.loads(done.stdout)
+         ended, unknown, outside_file, folder, gone, late, kept_all, kept_first, no_save, no_setup, old_setup, needs,
+         *hooks) = json.loads(done.stdout)
         self.assertEqual((first["run"]["status"], first["run"]["output"], first["session"]["session"]),
                          ("completed", "3\n", "py-1"))
         self.assertNotIn("notice", first["session"])
@@ -694,7 +751,7 @@ class ComputeTests(unittest.TestCase):
         self.assertEqual(added["added"]["package"], "labstats")
         self.assertEqual((used["run"]["status"], used["run"]["output"]), ("completed", "9.5\n"))
         self.assertIn("already exists", exists["error"])
-        self.assertEqual((saved["path"], saved["cells"]), ("analysis/session.py", 1))
+        self.assertEqual((saved["path"], saved["cells"]), ("analysis/session.py", 2))  # the lost session's work too
         self.assertEqual((clean["run"]["status"], clean["wrote"]), ("completed", []))
         self.assertEqual((stateful["run"]["status"], stateful["run"]["output"]), ("completed", "50.0\n"))
         self.assertIn("Session 'py-1' ended: Closed to make room for another session. Its variables are gone",
@@ -709,20 +766,28 @@ class ComputeTests(unittest.TestCase):
         self.assertIn("Cannot read", folder["error"])
         self.assertEqual((gone["run"]["output"], gone["session"]["status"]),
                          ("The run's Python process stopped, so its session was stopped.", "ended"))
-        self.assertIn("no successful runs", emptied["error"])
+        self.assertEqual((kept_all["cells"], kept_first["cells"]), (3, 1))
+        self.assertEqual((project / "analysis/first.py").read_text(encoding="utf8"), "# %%\nrows = [1, 2, 3]\nlen(rows)\n")
+        self.assertIn("There is no session 'py-9'", no_save["error"])
+        self.assertIn("There is no session 'py-9'", no_setup["error"])
+        self.assertEqual(old_setup["added"]["session"], "py-1")
+        # A clean file run has no session to name in its hint.
+        self.assertIn('scient_compute_setup with package "<the name pip installs>", then run', needs["missing"]["fix"])
         self.assertEqual([hook and hook["block"] for hook in hooks],
-                         [True, True, True, True, True, True, True, True, True, True if linked else None, None])
+                         [*[True] * 11, True if linked else None, None])
         journal = [json.loads(line) for line in
                    (self.root / "journal.jsonl").read_text(encoding="utf8").split("\n") if line]
         self.assertEqual([(e["tool"], e["ok"]) for e in journal], [
             (RUN, True), (CONTROL, True), (RUN, False), (RUN, False), (SETUP, False), (SETUP, False), (SETUP, True),
             (RUN, True), (compute.SAVE, False), (compute.SAVE, True), (RUN_FILE, True), (RUN, True), (RUN_FILE, True),
             (RUN_FILE, False), (RUN_FILE, False), (RUN_FILE, False), (RUN, False), (RUN, False), (RUN_FILE, False),
-            (RUN_FILE, False), (RUN, False), (CONTROL, False), (SETUP, True), (compute.SAVE, False), ("bash", False),
-            ("read", False), ("write", False), *[("read", False)] * 6, *([("write", False)] if linked else [])])
+            (RUN_FILE, False), (RUN, False), (CONTROL, False), (SETUP, True), (compute.SAVE, True), (compute.SAVE, True),
+            (compute.SAVE, False), (SETUP, False), (SETUP, True), (RUN_FILE, False), ("bash", False),
+            ("read", False), ("write", False), *[("read", False)] * 6, ("write", False), ("read", False),
+            *([("write", False)] if linked else [])])
         self.assertEqual([e.get("notice") for e in journal if e["tool"] == RUN][:3], [None, CLOSED, None])
-        self.assertEqual([e["run"] for e in journal if "run" in e], [f"run-{n}" for n in range(1, 14)])
-        self.assertEqual((journal[20]["error"], journal[23]["error"]), ("exited", "empty"))
+        self.assertEqual([e["run"] for e in journal if "run" in e], [f"run-{n}" for n in range(1, 15)])
+        self.assertEqual((journal[20]["error"], journal[25]["error"], journal[26]["error"]), ("exited", "no-session", "no-session"))
         self.assertEqual([e.get("mode") for e in journal[10:16]], ["clean", None, "session", "session", "clean", "session"])
         # The journal names the file as the file system spells it, whatever the call typed.
         self.assertEqual((journal[14]["path"], journal[14]["error"]), (share, "NameError"))
@@ -736,8 +801,10 @@ class ComputeTests(unittest.TestCase):
         self.assertEqual((journal[10]["source"], journal[10]["read"]), (saved_text.decode("utf8"), ["analysis/session.py"]))
         self.assertEqual(journal[10]["state"]["analysis/session.py"], hashlib.sha256(saved_text).hexdigest())
         self.assertEqual(journal[10]["before"], journal[10]["state"])
-        self.assertEqual(journal[10]["state"], compute.digest_tree(project))
-        self.assertEqual(sorted(journal[10]["state"]), sorted(compute.read_tree(project)))
+        # Node and Python list the same files, and neither follows a link or junction out of the project.
+        self.assertEqual(journal[28]["state"], compute.digest_tree(project))
+        self.assertEqual(sorted(journal[28]["state"]), sorted(compute.read_tree(project)))
+        self.assertNotIn("way-out/seen.txt", journal[28]["state"])
         self.assertFalse((self.root / "libraries/packages").exists())
         self.assertFalse((outside / "escaped.txt").exists())
 
@@ -746,7 +813,8 @@ class ComputeTests(unittest.TestCase):
         """Drive the whole runner without a model: a scripted agent calls the real tools."""
         import compute_run
         load = "import csv\nrows = list(csv.DictReader(open('data/readings.csv', newline='')))\n"
-        largest = "max(float(r['signal_mv']) for r in rows if r['status'] == 'ok')"
+        largest = ("ok = [float(r['signal_mv']) for r in rows if r['status'] == 'ok']\n"
+                   "print(f'{max(ok) - min(ok):.2f}mV')")
         made = [dict(steps=[["write", dict(path="analysis/means.py", content=MEANS)],
                             [RUN_FILE, dict(path="analysis/means.py")],
                             ["write", dict(path="../outside.txt", content="no")]], reply="DONE")]

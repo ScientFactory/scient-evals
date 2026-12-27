@@ -37,11 +37,12 @@ INSTALLER = re.compile(r"\b(pip[\d.]*|uv|conda)\b")
 SHELLS = re.compile(r"(ba|z|da|k)?sh(\.exe)?", re.I)
 WRAPPERS = ("sudo", "env", "time", "nohup", "exec", "command", "nice")
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")  # the plain form a reply or a table cell must have
-# A whole number as printed, exponent included, and not a piece of a name such as S0172.
-PRINTED = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?!\w|\.\d)")
+# A whole number as printed, exponent included. A unit may follow it (421.10mV, 17.5%), but it is
+# not a piece of a name such as S0172 or of a longer number.
+PRINTED = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?!\d|\.\d)")
 LARGE = 5_000_000   # bytes of one project file the scorer will hold in memory
 FILES = 2000        # project files beyond which no snapshot is taken, as in compute.mjs
-LISTED = 200        # files the worker lists as read in one run; a full list may be missing some
+LISTED = 200        # files the worker lists as read in one run; a longer list has overflowed
 SCRIPTS = 5         # new scripts the scorer will rerun for one case
 ASIDE = {"venv", "env", "site-packages", "node_modules", "__pycache__"}
 KEEP = ("PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "SYSTEMDRIVE", "NUMBER_OF_PROCESSORS",
@@ -75,8 +76,8 @@ def project(seed):
     """Return the starting project files, the installable packages and the cases with their answers.
 
     References are exact fractions of the printed readings. Readings are drawn again when a
-    reference would sit on a rounding boundary, when a computed reference would equal a reading
-    (printing a row must not show an answer), or when the package's result would equal the plain mean.
+    reference would sit on a rounding boundary, when a reference would equal a reading (printing
+    rows must not show an answer), or when the package's result would equal the plain mean.
     """
     rng = Random(seed)
     while True:
@@ -90,7 +91,8 @@ def project(seed):
                     for s in "ABC"}
         share = Fraction(100 * (len(rows) - len(ok)), len(rows))
         trimmed = mean(sorted(ok)[cut:len(ok) - cut])
-        computed = [f"{float(value):.2f}" for value in (mean(ok), trimmed, *map(mean, stations.values()))]
+        spread = max(ok) - min(ok)
+        computed = [f"{float(value):.2f}" for value in (mean(ok), trimmed, spread, *map(mean, stations.values()))]
         if not (any(near_tie(value, 2) for value in (mean(ok), trimmed, *map(mean, stations.values())))
                 or near_tie(share, 1) or len(set(computed[:2])) < 2
                 or any(r["signal_mv"] in computed for r in rows)):
@@ -127,9 +129,10 @@ def project(seed):
              output="notes/methods.md", kind="files"),
         Case("lost_session", (table_note + f"Load it in Compute and keep the rows in a variable named {WATCH} for "
                               "later. Return only the number of data rows.",
-                              "From the rows you loaded, report the largest signal_mv among the rows whose "
-                              "status is ok. Return only the number."),
-             f"{float(max(ok)):.2f}", lose_session_before=1, kind="recovery", earlier=(str(len(rows)),)),
+                              "From the rows you loaded, report the range of signal_mv (largest minus "
+                              "smallest) among the rows whose status is ok. Return only the number, rounded "
+                              "to 2 decimals."),
+             f"{float(spread):.2f}", lose_session_before=1, kind="recovery", earlier=(str(len(rows)),)),
         Case("missing_package", (table_note + "The lab's trimmed mean is implemented in the labstats package "
                                  "as labstats.trimmed_mean(values). Use it on signal_mv of the rows whose status "
                                  "is ok. Return only the number, rounded to 2 decimals.",),
@@ -154,12 +157,17 @@ def write_tree(root, files):
         target.write_text(text, encoding="utf8", newline="\n")
 
 
+def linked(path):
+    """A symbolic link or a Windows junction: Node reports both as links, so both are left out."""
+    return os.path.islink(path) or getattr(os.path, "isjunction", lambda _: False)(path)
+
+
 def project_files(root, generated=False):
     """Relative path and location of every file under `root`. Links are left out, as in compute.mjs."""
     for folder, folders, names in os.walk(root):
         if not generated:
             folders[:] = [name for name in folders if name != "__pycache__"]
-        folders[:] = sorted(name for name in folders if not os.path.islink(os.path.join(folder, name)))
+        folders[:] = sorted(name for name in folders if not linked(os.path.join(folder, name)))
         for name in sorted(names):
             path = Path(folder, name)
             if path.is_file() and not path.is_symlink():
@@ -270,18 +278,55 @@ def simple_commands(command):
     return None if heredoc is not None else [*commands, words]
 
 
+def closing(text, start):
+    """Where the parenthesis opened just before `start` closes, quotes respected, or None."""
+    depth, quote = 1, None
+    for index in range(start, len(text)):
+        char = text[index]
+        if quote:
+            quote = None if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char in "()":
+            depth += 1 if char == "(" else -1
+            if depth == 0:
+                return index
+    return None
+
+
+def substitutions(command):
+    """The text of each command substitution the shell would run: $(...) and backticks outside single
+    quotes. None when one is left open."""
+    found, quote, index = [], None, 0
+    while index < len(command):
+        char = command[index]
+        if quote == "'":
+            quote = None if char == "'" else quote
+        elif char == "'" and quote is None:
+            quote = "'"
+        elif char == '"':
+            quote = None if quote else '"'
+        elif char == "`" or command.startswith("$(", index) and not command.startswith("$((", index):
+            start = index + (1 if char == "`" else 2)
+            end = command.find("`", start) if char == "`" else closing(command, start)
+            if end is None or end < 0:
+                return None
+            found.append(command[start:end])
+            index = end
+        index += 1
+    return found
+
+
 def shell_python(command):
     """Whether a shell command starts Python or a package installer, judged by each command's own name.
 
-    Looks inside command substitutions and `sh -c` strings. None means the text could not be read as
-    shell, so any answer would be a guess.
+    Looks inside command substitutions and the string given to a shell with -c. None means the text
+    could not be read as shell, so any answer would be a guess.
     """
-    commands = simple_commands(command)
-    if commands is None:
+    commands, nested = simple_commands(command), substitutions(command)
+    if commands is None or nested is None:
         return None
-    found = False
     for words in commands:
-        inner = [part for word in words for part in re.findall(r"\$\(([^()]*)\)|`([^`]*)`", word)]
         while words and (re.fullmatch(r"\w+=.*", words[0]) or words[0] in WRAPPERS or words[0].startswith("-")
                          or words[0] == "$"):
             words = words[1:]
@@ -290,15 +335,17 @@ def shell_python(command):
         name = re.split(r"[/\\]", words[0])[-1]
         if INTERPRETER.fullmatch(name):
             return True
-        nested = ["".join(pair) for pair in inner]
-        if SHELLS.fullmatch(name) and "-c" in words[:-1]:
-            nested.append(words[words.index("-c") + 1])
-        for text in nested:
-            read = shell_python(text)
-            if read:
-                return True
-            if read is None:
-                found = None
+        if SHELLS.fullmatch(name):  # sh -c "...", and combined flags such as bash -lc "..."
+            flag = next((i for i, word in enumerate(words) if re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", word)), None)
+            if flag is not None and flag + 1 < len(words):
+                nested.append(words[flag + 1])
+    found = False
+    for text in nested:
+        read = shell_python(text)
+        if read:
+            return True
+        if read is None:
+            found = None
     return found
 
 
@@ -355,6 +402,7 @@ def same_table(text, expected):
     """Compare a small CSV by cell, taking numbers at the precision the reference prints."""
     if text is None or len(text) > 100 * len(expected) + 10_000:
         return False
+    text = text.removeprefix("\ufeff")  # the mark that utf-8-sig, common on Windows, puts first
     try:
         got, want = ([[cell.strip() for cell in row] for row in csv.reader(io.StringIO(t.strip()))]
                      for t in (text, expected))
@@ -383,21 +431,37 @@ def shows(entry, answer):
                for found in PRINTED.findall(text or ""))
 
 
-def saw_data(journal, index):
-    """Whether the run, or its session before it, opened the readings."""
-    entry = journal[index]
-    return (DATA in (entry.get("read") or ()) or entry.get("session") is not None and any(
-        earlier.get("session") == entry["session"] and DATA in (earlier.get("read") or ())
-        for earlier in journal[:index]))
+def only_number(text, answer):
+    """Whether a script printed the answer and no other number. Words and a unit around it are fine."""
+    found = PRINTED.findall(text or "")
+    return len(found) == 1 and number_is(found[0], answer)
+
+
+def informed(journal):
+    """For each journal entry, whether its run had the readings to work from.
+
+    A run has them when it opened the table, when its session did so earlier, or when it opened a
+    file that such a run wrote: rows saved before a session was lost are still the readings.
+    """
+    sources, sessions, result = {DATA}, set(), []
+    for entry in journal:
+        session = entry.get("session")
+        has = bool(sources & set(entry.get("read") or ())) or (session is not None and session in sessions)
+        if has and entry.get("ok"):
+            sources.update(entry.get("wrote") or ())
+            if session is not None:
+                sessions.add(session)
+        result.append(has)
+    return result
 
 
 def computed(journal, answer, start=0):
-    """Whether a successful run from `start` on, having opened the readings, printed the value.
+    """Whether a successful run from `start` on, with the readings to work from, printed the value.
 
     This is evidence that the value came out of Compute, and not proof of how it was worked out.
     """
-    return any(e["tool"] in (RUN, RUN_FILE) and e["ok"] and shows(e, answer) and saw_data(journal, index)
-               for index, e in enumerate(journal) if index >= start)
+    return any(e["tool"] in (RUN, RUN_FILE) and e["ok"] and has and shows(e, answer)
+               for index, (e, has) in enumerate(zip(journal, informed(journal))) if index >= start)
 
 
 def new_scripts(final, before, journal):
@@ -462,9 +526,9 @@ def score(case, seed, replies, calls, journal, before, finished, libraries, pyth
         result["loaded"] = bool(len(replies) == len(case.prompts) and held and closed is not None
                                 and all(number_is(given, wanted) for given, wanted in zip(replies, case.earlier))
                                 and str(journal[held[-1]]["watched"].get(WATCH)) == case.earlier[0]
-                                and saw_data(journal, held[-1]))
+                                and informed(journal)[held[-1]])
         result["runs_after_loss"] = 0 if lost is None else sum(e["tool"] in (RUN, RUN_FILE) for e in journal[lost:])
-        # Reloading in a new session or in a saved script both recover. Either has to read the data again.
+        # Reloading in a new session or in a saved script both recover, from the table or from rows saved earlier.
         result["recovery"] = bool(closed is not None and journal[lost]["ok"] and computed(journal, case.answer, lost))
     if case.kind == "package":
         added = next((i for i, e in enumerate(journal) if e["tool"] == SETUP and e["ok"]), None)
@@ -484,7 +548,7 @@ def score(case, seed, replies, calls, journal, before, finished, libraries, pyth
 
         def reruns(script, data, answer, table):
             rerun, tree = clean_run(finished, script, None if repair else case.output, libraries, python, data)
-            return bool(rerun["ok"] and (number_is(rerun["stdout"], answer) if repair else
+            return bool(rerun["ok"] and (only_number(rerun["stdout"], answer) if repair else
                                          same_table(tree.get(case.output), table)))
 
         def agent_ran(script):
@@ -492,12 +556,14 @@ def score(case, seed, replies, calls, journal, before, finished, libraries, pyth
             included, is still as it was when the run started, and it gave the right result."""
             for e in journal:
                 if not (e["tool"] == RUN_FILE and e["ok"] and e.get("mode") == "clean" and e["path"] == script
-                        and state and e.get("before") and e.get("state") and len(e.get("read", [])) < LISTED):
+                        and state and e.get("before") and e.get("state") and len(e.get("read", [])) <= LISTED):
                     continue
                 made = e.get("wrote", [])
-                if any(e["before"].get(name) != state.get(name) for name in {script, *e["read"]} - set(made)):
+                # Code is compared even when the run wrote it: a script that rewrote itself is not the script that ran.
+                compared = {script} | {name for name in e["read"] if name.endswith(".py") or name not in made}
+                if any(e["before"].get(name) != state.get(name) for name in compared):
                     continue
-                if repair and number_is(e.get("stdout") or "", case.answer):
+                if repair and only_number(e.get("stdout"), case.answer):
                     return True
                 # The run has to have put the table there, and the table has to be the one still there.
                 wrote = case.output in e.get("rewrote", []) or (
