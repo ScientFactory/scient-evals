@@ -387,13 +387,15 @@ class ComputeTests(unittest.TestCase):
                      'echo "# title" > a.md; python b.py', "C:\\Python\\python.exe a.py", "bash -lc 'python a.py'",
                      """echo "$(python -c 'print(2)')\"""", 'echo "$(echo $(pip list))"', 'echo "`python -V`"',
                      "if python -c 'import pandas'; then echo yes; fi", "for f in *.py; do python $f; done",
-                     "cat <<EOF\n$(python -V)\nEOF"):
+                     "cat <<EOF\n$(python -V)\nEOF", "# example: cat <<'EOF'\npython a.py",
+                     """echo "write <<'EOF' first"\npython a.py"""):
             self.assertIs(compute.shell_python(line), True, line)
         for line in ('grep "py" notes/methods.md', "ls py", "cat analysis/flagged_share.py | head",
                      'grep "x; python y" notes/methods.md', "echo done > python", "ls # then python a.py",
                      "cat > a.py <<EOF\npython\npip install x\nEOF\nls", 'sh -c "ls data"', "echo $HOME#python",
                      "echo '$(python -V)'", 'echo "$((1 + 2))"', "grep -c python notes/methods.md",
-                     "echo hi # $(python -V)", "cat <<'EOF' > notes.txt\n$(python -V)\nEOF\nls", "if [ -f a.py ]; then ls; fi"):
+                     "echo hi # $(python -V)", "cat <<'EOF' > notes.txt\n$(python -V)\nEOF\nls", "if [ -f a.py ]; then ls; fi",
+                     "cat <<'END-SCRIPT'\n$(python -V)\nEND-SCRIPT", "cat <<\\EOF > a.txt\n`pip list`\nEOF"):
             self.assertIs(compute.shell_python(line), False, line)
         # A line that is not readable shell is counted from its text and reported as a guess.
         unread = self.grade("analysis", journal=[shown], calls=[

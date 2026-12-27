@@ -38,7 +38,7 @@ SHELLS = re.compile(r"(ba|z|da|k)?sh(\.exe)?", re.I)
 WRAPPERS = ("sudo", "env", "time", "nohup", "exec", "command", "nice")
 # Words of the shell's own grammar that come before a command: if python -c ...; then ...; fi
 KEYWORDS = ("if", "then", "elif", "else", "while", "until", "do", "!", "{")
-LITERAL_HEREDOC = re.compile(r"<<-?\s*(?:'(\w+)'|\"(\w+)\"|\\(\w+))")
+LITERAL_HEREDOC = re.compile(r"<<-?\s*(?:'([^']+)'|\"([^\"]+)\"|\\([^\s;|&<>]+))")
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")  # the plain form a reply or a table cell must have
 # A whole number as printed, exponent included. A unit may follow it (421.10mV, 17.5%), but it is
 # not a piece of a name such as S0172 or of a longer number.
@@ -241,15 +241,16 @@ def same_file(left, right):
 def literal_heredocs_emptied(command):
     """A shell text without the bodies of here-documents whose end word is quoted: the shell expands
     nothing in them, so nothing in them is a command."""
-    kept, ends = [], []
-    for line in command.split("\n"):
-        if ends:
-            if line.strip() != ends[0]:
-                continue
-            ends.pop(0)
-        else:
-            ends = [next(filter(None, found)) for found in LITERAL_HEREDOC.findall(line)]
-        kept.append(line)
+    lines, kept, index = command.split("\n"), [], 0
+    while index < len(lines):
+        kept.append(lines[index])
+        for found in LITERAL_HEREDOC.findall(lines[index]):
+            word = next(filter(None, found))
+            end = next((later for later in range(index + 1, len(lines)) if lines[later].strip() == word), None)
+            if end is not None:  # a marker with no end line is only text, in a comment or in quotes
+                kept.append(lines[end])
+                index = end
+        index += 1
     return "\n".join(kept)
 
 
@@ -288,7 +289,7 @@ def simple_commands(command):
         elif redirected:  # the word after a redirection is a file or a here-document's end word
             redirected = False
             if tokens[index - 1].startswith("<<"):
-                heredoc = token.lstrip("-")
+                heredoc = token.lstrip("-").lstrip("\\")  # <<-EOF and <<\EOF both end at EOF
         elif token and set(token) <= set("<>&-") and set(token) & set("<>"):
             redirected = True
         elif token and set(token) <= set("();|&\n"):
