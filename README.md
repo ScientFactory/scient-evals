@@ -34,6 +34,7 @@ Choose a new output path for each run. A correct fact with extra wording can fai
 | What actually happened? | [Windows pilot](reports/local-agent-evaluation-2026-12-24.md) and [sanitized attempts](results/windows-pilot-2026-12-24.jsonl) |
 | Does an agent use Compute the way Desktop asks? | [Compute behavior cases](runners/scient-agent/README.md#compute-behavior-cases) and [sample project](fixtures/compute-v1/) |
 | How did the same Qwen3 4B build perform on two machines? | [Windows and Mac comparison](reports/qwen3-4b-2026-12-24.md) and [18 attempts](results/qwen3-4b-2026-12-24.jsonl) |
+| Which local builds merit another trial? | [Five-model Windows and Mac screen](reports/five-models-2026-12-28.md) and [sanitized records](results/five-models-2026-12-28.jsonl) |
 
 ## Comparing machines
 
