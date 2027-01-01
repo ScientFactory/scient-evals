@@ -123,6 +123,7 @@ The places come from the source alone, and every version gets the same ones. "Sh
 How the keys reach each engine is in [`lib/typists.mjs`](lib/typists.mjs). It imitates the app, so it was compared with the real editors in Chromium, with real key presses:
 
 - **Scientex:** the same source in all 28 cases, such as Enter after a formula, Backspace between paragraphs, and a word in a caption or a table cell.
+- **Scientex with native paragraphs** (scient-desktop #1796 at b3aff5d): the same source in 250 of 259 changes in 16 of the papers, among them every Enter. The other 9 were bold, where the key presses of the check had not selected the whole word. With the word selected, the result was the same there too.
 - **Tiptap:** the same source in 556 of 560 changes to running text, made one after the other in 27 of the papers, and in the seven kinds of field that were tried. In the other 4 the app refused a change that counts as right here, so the real scores can be about 1% lower.
 
 Do this again after a change to how an editor takes keys or writes its source. A typist that leaves out a step of the app blames the editor for it. An earlier version did not tell the Tiptap writer where the change was, and every change at the end of a source line looked refused.
