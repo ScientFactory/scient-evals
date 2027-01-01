@@ -51,3 +51,7 @@ Check the recorded CPU, GPU, memory, OS and observed context. Record actual acce
 ## Data handling
 
 Keep raw runs under `runtime/`, weights under `weights/` and large input data under `datasets/`. These directories are ignored. This repository is public. Commit only reviewed, shareable fixtures and sanitized results. Exclude credentials, local paths, session identifiers, personal data and raw logs. Add third-party material only if its licence allows redistribution.
+
+## License
+
+[MIT](LICENSE). The arXiv papers that the LaTeX Visual suite downloads are not part of this repository and keep their own licences. See their [notice](latex-visual/collections/papers-1000/NOTICE.md).
