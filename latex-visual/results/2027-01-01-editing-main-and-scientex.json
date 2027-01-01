@@ -1,0 +1,1417 @@
+{
+ "runs": [
+  {
+   "label": "main",
+   "commit": "8cbe24cbe44d3af86aaab282de0645b357eefd05",
+   "modified": null,
+   "engine": "tiptap",
+   "collection": "papers-1000",
+   "documents": 1000,
+   "node": "v24.19.0",
+   "date": "2027-01-01"
+  },
+  {
+   "label": "scientex",
+   "commit": "ae5608fa051b95bbffbbce5bc4cd17f13196ed2c",
+   "modified": null,
+   "engine": "scientex",
+   "collection": "papers-1000",
+   "documents": 1000,
+   "node": "v24.19.0",
+   "date": "2027-01-01"
+  }
+ ],
+ "compared": 1000,
+ "skipped": 0,
+ "failed": [
+  [],
+  []
+ ],
+ "ops": {
+  "type": {
+   "n": 1952,
+   "outcomes": [
+    {
+     "done": 1701,
+     "closed": 247,
+     "refused": 3,
+     "unfound": 1
+    },
+    {
+     "done": 1788,
+     "closed": 162,
+     "refused": 2
+    }
+   ],
+   "back": [
+    [
+     1701,
+     1701
+    ],
+    [
+     1788,
+     1788
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     1788,
+     1788
+    ]
+   ],
+   "gained": 198,
+   "lost": 112
+  },
+  "remove": {
+   "n": 1951,
+   "outcomes": [
+    {
+     "done": 1700,
+     "closed": 239,
+     "refused": 6,
+     "rewrote": 2,
+     "altered": 1,
+     "unfound": 3
+    },
+    {
+     "closed": 163,
+     "done": 1787,
+     "refused": 1
+    }
+   ],
+   "back": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     1787,
+     1787
+    ]
+   ],
+   "gained": 192,
+   "lost": 106
+  },
+  "symbols": {
+   "n": 1950,
+   "outcomes": [
+    {
+     "done": 1705,
+     "closed": 240,
+     "refused": 4,
+     "rewrote": 1
+    },
+    {
+     "done": 1685,
+     "closed": 161,
+     "stopped": 102,
+     "refused": 2
+    }
+   ],
+   "back": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     1685,
+     1685
+    ]
+   ],
+   "gained": 127,
+   "lost": 147
+  },
+  "split": {
+   "n": 1948,
+   "outcomes": [
+    {
+     "done": 1699,
+     "closed": 234,
+     "altered": 2,
+     "refused": 13
+    },
+    {
+     "altered": 1594,
+     "done": 195,
+     "closed": 152,
+     "refused": 7
+    }
+   ],
+   "back": [
+    [
+     1690,
+     1699
+    ],
+    [
+     188,
+     195
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     195,
+     195
+    ]
+   ],
+   "gained": 0,
+   "lost": 1504
+  },
+  "bold": {
+   "n": 1946,
+   "outcomes": [
+    {
+     "done": 1695,
+     "closed": 247,
+     "refused": 3,
+     "unfound": 1
+    },
+    {
+     "done": 1714,
+     "refused": 68,
+     "closed": 164
+    }
+   ],
+   "back": [
+    [
+     1692,
+     1695
+    ],
+    [
+     1714,
+     1714
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     1714,
+     1714
+    ]
+   ],
+   "gained": 136,
+   "lost": 118
+  },
+  "key": {
+   "n": 972,
+   "outcomes": [
+    {
+     "done": 850,
+     "closed": 118,
+     "refused": 4
+    },
+    {
+     "done": 901,
+     "closed": 71
+    }
+   ],
+   "back": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "gained": 95,
+   "lost": 44
+  },
+  "rare": {
+   "n": 970,
+   "outcomes": [
+    {
+     "done": 849,
+     "closed": 118,
+     "refused": 3
+    },
+    {
+     "stopped": 889,
+     "closed": 80,
+     "refused": 1
+    }
+   ],
+   "back": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "gained": 0,
+   "lost": 849
+  },
+  "beside": {
+   "n": 510,
+   "outcomes": [
+    {
+     "done": 437,
+     "closed": 72,
+     "refused": 1
+    },
+    {
+     "done": 438,
+     "closed": 72
+    }
+   ],
+   "back": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     438,
+     438
+    ]
+   ],
+   "gained": 50,
+   "lost": 49
+  },
+  "join": {
+   "n": 1684,
+   "outcomes": [
+    {
+     "done": 1469,
+     "closed": 166,
+     "unfound": 44,
+     "refused": 5
+    },
+    {
+     "refused": 1485,
+     "closed": 122,
+     "done": 77
+    }
+   ],
+   "back": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     77,
+     77
+    ]
+   ],
+   "gained": 1,
+   "lost": 1393
+  },
+  "in: title": {
+   "n": 465,
+   "outcomes": [
+    {
+     "done": 394,
+     "closed": 54,
+     "refused": 5,
+     "unfound": 12
+    },
+    {
+     "closed": 464,
+     "done": 1
+    }
+   ],
+   "back": [
+    [
+     394,
+     394
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "gained": 1,
+   "lost": 394
+  },
+  "in: heading": {
+   "n": 934,
+   "outcomes": [
+    {
+     "done": 836,
+     "closed": 95,
+     "unfound": 1,
+     "refused": 2
+    },
+    {
+     "done": 897,
+     "closed": 37
+    }
+   ],
+   "back": [
+    [
+     836,
+     836
+    ],
+    [
+     897,
+     897
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     897,
+     897
+    ]
+   ],
+   "gained": 73,
+   "lost": 13
+  },
+  "in: footnote": {
+   "n": 332,
+   "outcomes": [
+    {
+     "done": 238,
+     "closed": 88,
+     "unfound": 2,
+     "refused": 3,
+     "rewrote": 1
+    },
+    {
+     "done": 229,
+     "closed": 103
+    }
+   ],
+   "back": [
+    [
+     238,
+     238
+    ],
+    [
+     229,
+     229
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     229,
+     229
+    ]
+   ],
+   "gained": 26,
+   "lost": 36
+  },
+  "in: caption": {
+   "n": 775,
+   "outcomes": [
+    {
+     "done": 281,
+     "closed": 491,
+     "refused": 2,
+     "unfound": 1
+    },
+    {
+     "closed": 495,
+     "done": 158,
+     "refused": 122
+    }
+   ],
+   "back": [
+    [
+     281,
+     281
+    ],
+    [
+     158,
+     158
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     158,
+     158
+    ]
+   ],
+   "gained": 121,
+   "lost": 244
+  },
+  "in: bold or italic text": {
+   "n": 549,
+   "outcomes": [
+    {
+     "closed": 164,
+     "done": 378,
+     "refused": 6,
+     "unfound": 1
+    },
+    {
+     "closed": 190,
+     "done": 354,
+     "refused": 5
+    }
+   ],
+   "back": [
+    [
+     378,
+     378
+    ],
+    [
+     354,
+     354
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     354,
+     354
+    ]
+   ],
+   "gained": 49,
+   "lost": 73
+  },
+  "in: abstract": {
+   "n": 758,
+   "outcomes": [
+    {
+     "done": 657,
+     "closed": 101
+    },
+    {
+     "done": 654,
+     "closed": 104
+    }
+   ],
+   "back": [
+    [
+     657,
+     657
+    ],
+    [
+     654,
+     654
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     654,
+     654
+    ]
+   ],
+   "gained": 77,
+   "lost": 80
+  },
+  "in: table cell": {
+   "n": 240,
+   "outcomes": [
+    {
+     "closed": 79,
+     "done": 161
+    },
+    {
+     "done": 66,
+     "refused": 148,
+     "closed": 26
+    }
+   ],
+   "back": [
+    [
+     161,
+     161
+    ],
+    [
+     66,
+     66
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     66,
+     66
+    ]
+   ],
+   "gained": 29,
+   "lost": 124
+  },
+  "in: list item": {
+   "n": 395,
+   "outcomes": [
+    {
+     "closed": 99,
+     "done": 294,
+     "refused": 2
+    },
+    {
+     "done": 267,
+     "closed": 128
+    }
+   ],
+   "back": [
+    [
+     294,
+     294
+    ],
+    [
+     267,
+     267
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     267,
+     267
+    ]
+   ],
+   "gained": 25,
+   "lost": 52
+  },
+  "in: theorem": {
+   "n": 176,
+   "outcomes": [
+    {
+     "closed": 44,
+     "done": 131,
+     "refused": 1
+    },
+    {
+     "done": 95,
+     "closed": 81
+    }
+   ],
+   "back": [
+    [
+     131,
+     131
+    ],
+    [
+     95,
+     95
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     95,
+     95
+    ]
+   ],
+   "gained": 14,
+   "lost": 50
+  },
+  "in: proof": {
+   "n": 170,
+   "outcomes": [
+    {
+     "closed": 56,
+     "done": 114
+    },
+    {
+     "closed": 85,
+     "done": 85
+    }
+   ],
+   "back": [
+    [
+     114,
+     114
+    ],
+    [
+     85,
+     85
+    ]
+   ],
+   "undo": [
+    [
+     0,
+     0
+    ],
+    [
+     85,
+     85
+    ]
+   ],
+   "gained": 28,
+   "lost": 57
+  }
+ },
+ "enter": {
+  "split": {
+   "with line breaks": {
+    "n": 189,
+    "outcomes": [
+     {
+      "done": 178,
+      "closed": 11
+     },
+     {
+      "altered": 179,
+      "closed": 10
+     }
+    ],
+    "back": [
+     [
+      174,
+      178
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "undo": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "gained": 0,
+    "lost": 178
+   },
+   "with commands": {
+    "n": 1505,
+    "outcomes": [
+     {
+      "closed": 207,
+      "done": 1283,
+      "altered": 2,
+      "refused": 13
+     },
+     {
+      "altered": 1357,
+      "closed": 135,
+      "done": 7,
+      "refused": 6
+     }
+    ],
+    "back": [
+     [
+      1281,
+      1283
+     ],
+     [
+      7,
+      7
+     ]
+    ],
+    "undo": [
+     [
+      0,
+      0
+     ],
+     [
+      7,
+      7
+     ]
+    ],
+    "gained": 0,
+    "lost": 1276
+   },
+   "with formulas": {
+    "n": 105,
+    "outcomes": [
+     {
+      "closed": 9,
+      "done": 96
+     },
+     {
+      "altered": 45,
+      "done": 55,
+      "closed": 5
+     }
+    ],
+    "back": [
+     [
+      95,
+      96
+     ],
+     [
+      55,
+      55
+     ]
+    ],
+    "undo": [
+     [
+      0,
+      0
+     ],
+     [
+      55,
+      55
+     ]
+    ],
+    "gained": 0,
+    "lost": 41
+   },
+   "words only": {
+    "n": 149,
+    "outcomes": [
+     {
+      "done": 142,
+      "closed": 7
+     },
+     {
+      "done": 133,
+      "altered": 13,
+      "closed": 2,
+      "refused": 1
+     }
+    ],
+    "back": [
+     [
+      140,
+      142
+     ],
+     [
+      126,
+      133
+     ]
+    ],
+    "undo": [
+     [
+      0,
+      0
+     ],
+     [
+      133,
+      133
+     ]
+    ],
+    "gained": 0,
+    "lost": 9
+   }
+  },
+  "join": {
+   "with commands": {
+    "n": 1477,
+    "outcomes": [
+     {
+      "done": 1285,
+      "closed": 144,
+      "unfound": 44,
+      "refused": 4
+     },
+     {
+      "refused": 1367,
+      "closed": 107,
+      "done": 3
+     }
+    ],
+    "back": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "undo": [
+     [
+      0,
+      0
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "gained": 0,
+    "lost": 1282
+   },
+   "with line breaks": {
+    "n": 91,
+    "outcomes": [
+     {
+      "done": 77,
+      "closed": 14
+     },
+     {
+      "refused": 81,
+      "closed": 10
+     }
+    ],
+    "back": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "undo": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "gained": 0,
+    "lost": 77
+   },
+   "with formulas": {
+    "n": 55,
+    "outcomes": [
+     {
+      "done": 52,
+      "closed": 3
+     },
+     {
+      "refused": 24,
+      "done": 27,
+      "closed": 4
+     }
+    ],
+    "back": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "undo": [
+     [
+      0,
+      0
+     ],
+     [
+      27,
+      27
+     ]
+    ],
+    "gained": 0,
+    "lost": 25
+   },
+   "words only": {
+    "n": 61,
+    "outcomes": [
+     {
+      "done": 55,
+      "refused": 1,
+      "closed": 5
+     },
+     {
+      "done": 47,
+      "refused": 13,
+      "closed": 1
+     }
+    ],
+    "back": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "undo": [
+     [
+      0,
+      0
+     ],
+     [
+      47,
+      47
+     ]
+    ],
+    "gained": 1,
+    "lost": 9
+   }
+  }
+ },
+ "sitting": [
+  {
+   "enter": {
+    "before": [
+     80,
+     5728
+    ],
+    "after": [
+     778,
+     5126
+    ],
+    "documents": [
+     143,
+     698
+    ]
+   },
+   "documents": 969,
+   "steps": 11569,
+   "outcomes": {
+    "done": 8990,
+    "closed": 1407,
+    "rewrote": 293,
+    "refused": 858,
+    "altered": 15,
+    "unfound": 6
+   },
+   "right": 535,
+   "first": {
+    "symbols": 81,
+    "remove": 72,
+    "bold": 66,
+    "type": 152,
+    "split": 63
+   },
+   "checked": 909,
+   "agrees": 909
+  },
+  {
+   "enter": {
+    "before": [
+     90,
+     10724
+    ],
+    "after": [
+     1,
+     731
+    ],
+    "documents": [
+     1,
+     108
+    ]
+   },
+   "documents": 969,
+   "steps": 11569,
+   "outcomes": {
+    "done": 9186,
+    "stopped": 92,
+    "altered": 1291,
+    "refused": 91,
+    "closed": 909
+   },
+   "right": 143,
+   "first": {
+    "symbols": 53,
+    "split": 625,
+    "bold": 45,
+    "type": 64,
+    "remove": 39
+   },
+   "checked": 962,
+   "agrees": 933
+  }
+ ],
+ "speed": [
+  {
+   "name": "under 30,000",
+   "documents": 191,
+   "open": [
+    {
+     "n": 191,
+     "median": 23,
+     "p95": 76,
+     "worst": 138
+    },
+    {
+     "n": 191,
+     "median": 32,
+     "p95": 111,
+     "worst": 577
+    }
+   ],
+   "changes": {
+    "key": [
+     {
+      "n": 148,
+      "median": 4.19,
+      "p95": 99.902,
+      "worst": 205.376
+     },
+     {
+      "n": 148,
+      "median": 0.682,
+      "p95": 1.875,
+      "worst": 7.837
+     }
+    ],
+    "split": [
+     {
+      "n": 54,
+      "median": 4.428,
+      "p95": 136.103,
+      "worst": 200.054
+     },
+     {
+      "n": 54,
+      "median": 1.491,
+      "p95": 12.316,
+      "worst": 20.942
+     }
+    ],
+    "join": [
+     {
+      "n": 18,
+      "median": 5.553,
+      "p95": 90.358,
+      "worst": 90.358
+     },
+     {
+      "n": 18,
+      "median": 1.332,
+      "p95": 15.071,
+      "worst": 15.071
+     }
+    ],
+    "bold": [
+     {
+      "n": 299,
+      "median": 4.18,
+      "p95": 126.351,
+      "worst": 269.167
+     },
+     {
+      "n": 299,
+      "median": 0.906,
+      "p95": 4.97,
+      "worst": 49.885
+     }
+    ]
+   }
+  },
+  {
+   "name": "30,000 to 60,000",
+   "documents": 352,
+   "open": [
+    {
+     "n": 352,
+     "median": 45,
+     "p95": 135,
+     "worst": 738
+    },
+    {
+     "n": 352,
+     "median": 61,
+     "p95": 214,
+     "worst": 346
+    }
+   ],
+   "changes": {
+    "key": [
+     {
+      "n": 291,
+      "median": 7.351,
+      "p95": 189.556,
+      "worst": 456.907
+     },
+     {
+      "n": 291,
+      "median": 0.815,
+      "p95": 2.206,
+      "worst": 6.02
+     }
+    ],
+    "split": [
+     {
+      "n": 68,
+      "median": 9.751,
+      "p95": 233.637,
+      "worst": 636.885
+     },
+     {
+      "n": 68,
+      "median": 2.771,
+      "p95": 9.13,
+      "worst": 33.129
+     }
+    ],
+    "join": [
+     {
+      "n": 31,
+      "median": 5.264,
+      "p95": 189.933,
+      "worst": 333.917
+     },
+     {
+      "n": 31,
+      "median": 2.799,
+      "p95": 55.676,
+      "worst": 78.618
+     }
+    ],
+    "bold": [
+     {
+      "n": 568,
+      "median": 6.541,
+      "p95": 220.185,
+      "worst": 467.857
+     },
+     {
+      "n": 568,
+      "median": 1.059,
+      "p95": 3.547,
+      "worst": 39.914
+     }
+    ]
+   }
+  },
+  {
+   "name": "60,000 to 120,000",
+   "documents": 315,
+   "open": [
+    {
+     "n": 315,
+     "median": 103,
+     "p95": 288,
+     "worst": 616
+    },
+    {
+     "n": 315,
+     "median": 118,
+     "p95": 351,
+     "worst": 1042
+    }
+   ],
+   "changes": {
+    "key": [
+     {
+      "n": 253,
+      "median": 13.03,
+      "p95": 435.886,
+      "worst": 1445.672
+     },
+     {
+      "n": 253,
+      "median": 1.046,
+      "p95": 3.109,
+      "worst": 8.992
+     }
+    ],
+    "split": [
+     {
+      "n": 52,
+      "median": 12.657,
+      "p95": 387.228,
+      "worst": 977.387
+     },
+     {
+      "n": 52,
+      "median": 3.498,
+      "p95": 33.859,
+      "worst": 51.909
+     }
+    ],
+    "join": [
+     {
+      "n": 19,
+      "median": 10.625,
+      "p95": 505.235,
+      "worst": 505.235
+     },
+     {
+      "n": 19,
+      "median": 3.425,
+      "p95": 13.51,
+      "worst": 13.51
+     }
+    ],
+    "bold": [
+     {
+      "n": 488,
+      "median": 10.286,
+      "p95": 419.258,
+      "worst": 1850.58
+     },
+     {
+      "n": 488,
+      "median": 1.303,
+      "p95": 4.332,
+      "worst": 105.697
+     }
+    ]
+   }
+  },
+  {
+   "name": "120,000 or more",
+   "documents": 142,
+   "open": [
+    {
+     "n": 142,
+     "median": 238,
+     "p95": 1133,
+     "worst": 2303
+    },
+    {
+     "n": 142,
+     "median": 239,
+     "p95": 959,
+     "worst": 3093
+    }
+   ],
+   "changes": {
+    "key": [
+     {
+      "n": 114,
+      "median": 26.682,
+      "p95": 650.88,
+      "worst": 5296.408
+     },
+     {
+      "n": 114,
+      "median": 1.204,
+      "p95": 5.146,
+      "worst": 13.246
+     }
+    ],
+    "split": [
+     {
+      "n": 21,
+      "median": 15.262,
+      "p95": 383.475,
+      "worst": 506.233
+     },
+     {
+      "n": 21,
+      "median": 6.363,
+      "p95": 30.848,
+      "worst": 324.963
+     }
+    ],
+    "join": [
+     {
+      "n": 8,
+      "median": 26.857,
+      "p95": 511.772,
+      "worst": 511.772
+     },
+     {
+      "n": 8,
+      "median": 15.349,
+      "p95": 50.326,
+      "worst": 50.326
+     }
+    ],
+    "bold": [
+     {
+      "n": 222,
+      "median": 18.495,
+      "p95": 673.527,
+      "worst": 6590.113
+     },
+     {
+      "n": 222,
+      "median": 1.578,
+      "p95": 8.93,
+      "worst": 23.939
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -28,6 +28,14 @@ node why.mjs --checkout ../../scient-desktop --label main --limit 50
 node why.mjs --report ../runtime/latex-visual/papers-1000/why-main.jsonl
 ```
 
+To find out whether **real editing** works, and how long it takes:
+
+```sh
+node edit.mjs --checkout ../../scient-desktop --label main --limit 50
+node edit.mjs --report ../runtime/latex-visual/papers-1000/edit-main.jsonl
+node speed.mjs --checkout ../../scient-desktop --label main
+```
+
 `--checkout` is the folder of a Scient Desktop checkout, such as a worktree on the branch you want to measure. Run `pnpm install` there first. The editor does not need to be built or started.
 
 Python 3.13 and earlier also need `pip install -r collections/papers-1000/requirements.txt` for the download.
@@ -72,10 +80,43 @@ What to keep in mind:
 - **A box counts once** here, however many objects it hides. At most 30 parts of one document are examined, spread evenly.
 - **No text and no private names are stored.** [`lib/known.json`](lib/known.json) lists the commands, environments, packages and classes that at least five of the 1,000 papers use without defining them. Everything else, and every name that the document defines itself, appears as "an uncommon command" or "author's command made with `\newcommand`".
 
+## Does real editing work?
+
+[`edit.mjs`](edit.mjs) makes the changes a person makes, in every paper, and compares the new source with the one that the change should give.
+
+| Change | The source must then hold |
+| --- | --- |
+| Type a letter or a word, or delete a word | That text more or less, and nothing else |
+| Type `50% & a_b #1 $5` or `x^2 {y} ~z` | LaTeX that prints these characters. An unescaped `%` would hide the rest of the line. |
+| Enter inside a paragraph, and joining two paragraphs | An empty line there, or none |
+| Make a word bold | `\textbf{…}` around that word |
+| Type in a heading, title, caption, footnote, list, table cell, theorem, proof or abstract | The word, in that part |
+
+Only an exact result counts as right. When the change is right but the editor also gave other source another spelling that prints the same, such as `–` for `--`, the report shows it apart as "also rewrote". It matters to people who share a file or read its history.
+
+Then it checks what is easy to get wrong:
+
+- **Taking it back.** The opposite change must restore the original source, and so must undo where the engine has its own history.
+- **A sitting.** Up to 12 changes follow one another in the same open document. At the end, the page must show what a fresh opening of the same source shows. This finds editors that drift away from their source.
+- **Time.** From the changed text to the new source. Only changes that every version made exactly are timed, so a refusal never looks fast. A letter, Enter, joining and bold are timed apart.
+
+The places come from the source alone, and every version gets the same ones. "Shown as source" means that the editor offers no text there, so read it with the share of boxed parts. A typed word starts with its space. An editor that refuses a space at the end of a table cell therefore refuses the whole word there.
+
+[`speed.mjs`](speed.mjs) opens invented papers of 10, 100 and 300 pages and types at the start, in the middle and at the end. Use it to see how an editor grows with length. Run it on a quiet computer, and compare only numbers from the same computer. The times in a full `edit.mjs` run come from a busy computer, so use them only to compare the versions in it.
+
+How the keys reach each engine is in [`lib/typists.mjs`](lib/typists.mjs). It imitates the app, so it was compared with the real editors in Chromium, with real key presses:
+
+- **Scientex:** the same source in all 28 cases, such as Enter after a formula, Backspace between paragraphs, and a word in a caption or a table cell.
+- **Tiptap:** the same source in 556 of 560 changes to running text, made one after the other in 27 of the papers, and in the seven kinds of field that were tried. In the other 4 the app refused a change that counts as right here, so the real scores can be about 1% lower.
+
+Do this again after a change to how an editor takes keys or writes its source. A typist that leaves out a step of the app blames the editor for it. An earlier version did not tell the Tiptap writer where the change was, and every change at the end of a source line looked refused.
+
+What the times leave out is as important as what they show. Scientex writes the source on every key. On `main` the letter appears first and the source follows after a pause, so there its time is not a typing delay. Drawing on the screen is in neither.
+
 ## What it does not measure
 
 - **How the page looks.** "Drawn" means the editor has a structured view of the object. The formula or figure can still look wrong, so compare important cases with the PDF.
-- **The running app.** It calls the editor's document code. Typing speed, the caret, selection, keyboard shortcuts, input methods, saving and conflicts need their own tests.
+- **The running app.** It calls the editor's document code. The delay before a letter appears, the caret, selection, copy and paste, keyboard shortcuts, input methods, saving and conflicts need their own tests.
 - **All of LaTeX.** The 1,000 papers are a fixed sample of openly licensed arXiv papers. See [how they were chosen](collections/papers-1000/README.md#how-the-papers-were-chosen).
 - **Conditions a document sets itself.** With `\newif\ifdraft`, both branches are measured.
 - **Multi-file editing.** Included files are joined before the document is opened.
@@ -113,13 +154,14 @@ Never add a private or unpublished document. To measure one, keep its collection
 - **A measure:** return it from `measure()` in [`lib/measure.mjs`](lib/measure.mjs) and add it to `measures` in [`report.mjs`](report.mjs).
 - **An engine:** add its entry file in [`lib/load.mjs`](lib/load.mjs) and an adapter in [`lib/engines.mjs`](lib/engines.mjs). Each adapter answers the same few questions, listed at the top of that file.
 - **A cause:** add the change to `changes()` in [`lib/causes.mjs`](lib/causes.mjs), with a case in `causes.test.mjs`. What stays unexplained in a report shows which are missing.
+- **A change that people make:** add it to `targets()` and `expected` in [`lib/edits.mjs`](lib/edits.mjs), and to each typist in [`lib/typists.mjs`](lib/typists.mjs).
 - **A kind of document:** add it to `groupings()` in [`lib/groups.mjs`](lib/groups.mjs), from `cases.csv` or [`lib/features.mjs`](lib/features.mjs).
 - **What is sampled:** [`lib/sample.mjs`](lib/sample.mjs) and [`lib/objects.mjs`](lib/objects.mjs). Changing them changes the targets, so measure both versions again afterwards.
 
 Run the checks from the repository root before you commit:
 
 ```sh
-node --test latex-visual/suite.test.mjs latex-visual/causes.test.mjs
+node --test latex-visual/suite.test.mjs latex-visual/causes.test.mjs latex-visual/edit.test.mjs
 python3 -B -m unittest discover -s latex-visual
 python3 -B -m unittest discover -s latex-visual/collections/papers-1000/tests
 ```
