@@ -1,0 +1,267 @@
+# Measures Scient Desktop's LaTeX Visual editor on 1,000 real papers, on GitHub's machines.
+# It lives here and only reads Scient Desktop's public code. It adds no check to that repository.
+# See latex-visual/README.md, "On GitHub".
+name: LaTeX Visual
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Scient Desktop version: a branch, commit or pull request number"
+        default: main
+      compare:
+        description: "Compare with this version. Empty: the commit on main that it started from"
+        default: ""
+      papers:
+        description: How many of the 1,000 papers
+        default: "1000"
+      causes:
+        description: Also find out why parts are not drawn (slower)
+        type: boolean
+        default: false
+  schedule:
+    # 02:37 in Israel in winter, when Desktop's own CI is quietest.
+    - cron: "37 0 * * *"
+  # A change to the suite proves itself on a few papers.
+  pull_request:
+    paths: [latex-visual/**, .github/workflows/latex-visual.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+# Runs wait for each other, so that they never take more than MAX machines from Scient Desktop's CI.
+concurrency:
+  group: latex-visual-${{ github.event_name == 'pull_request' && github.ref || 'full' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DESKTOP: ScientFactory/scient-desktop
+  SUITE: evals/latex-visual
+  PAPERS: evals/latex-visual/collections/papers-1000
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Choose versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      after: ${{ steps.plan.outputs.after }}
+      after_label: ${{ steps.plan.outputs.after_label }}
+      before: ${{ steps.plan.outputs.before }}
+      before_label: ${{ steps.plan.outputs.before_label }}
+      limit: ${{ steps.plan.outputs.limit }}
+      parts: ${{ steps.plan.outputs.parts }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      result: ${{ steps.plan.outputs.result }}
+    steps:
+      - name: Resolve
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ inputs.ref || 'main' }}
+          COMPARE: ${{ inputs.compare }}
+          LIMIT: ${{ inputs.papers || '1000' }}
+          REPOSITORY_ID: ${{ github.repository_id }}
+        run: |
+          set -euo pipefail
+          commit() { gh api "repos/$DESKTOP/commits/$1" --jq .sha; }
+          label() { printf '%s' "$1" | tr -c 'A-Za-z0-9_.-' '-' | cut -c1-40; }
+          parts=8 run=true before="" before_label=""
+          if [[ $EVENT == pull_request ]]; then LIMIT=24 parts=2 COMPARE=8cbe24cbe44; fi
+          [[ $LIMIT =~ ^[1-9][0-9]{0,3}$ ]] || { echo "::error::papers must be a number"; exit 1; }
+          if (( LIMIT < 100 )); then parts=2; fi
+          name=$REF
+          if [[ $REF =~ ^#?([0-9]+)$ && ${#BASH_REMATCH[1]} -lt 7 ]]; then name="pr-${BASH_REMATCH[1]}"; REF="pull/${BASH_REMATCH[1]}/head"; fi
+          after=$(commit "$REF") || { echo "::error::Scient Desktop has no version $REF"; exit 1; }
+          if [[ -n $COMPARE ]]; then
+            before=$(commit "$COMPARE") before_label=$(label "$COMPARE")
+          elif [[ $REF == main ]]; then
+            # The last main that was measured in full. Results of a fork's pull request do not count.
+            before=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired == false and .workflow_run.head_branch == \"main\" and .workflow_run.head_repository_id == $REPOSITORY_ID) | .name | capture(\"^latex-visual-main-(?<sha>[0-9a-f]{40})\$\").sha][0] // \"\"")
+            before_label=main-before
+            if [[ $before == "$after" ]]; then
+              before=""
+              if [[ $EVENT == schedule ]]; then run=false; echo "main is still at $after, which was measured already." >> "$GITHUB_STEP_SUMMARY"; fi
+            fi
+          else
+            before=$(gh api "repos/$DESKTOP/compare/main...$after" --jq .merge_base_commit.sha) before_label=before
+          fi
+          if [[ $before == "$after" ]]; then before=""; fi
+          result="latex-visual-$(label "$name")-$after"
+          # Only a full run of main may become what the next night is compared with.
+          if [[ $LIMIT != 1000 ]]; then result="latex-visual-first-$LIMIT-$(label "$name")-$after"; fi
+          {
+            echo "run=$run"; echo "after=$after"; echo "after_label=$(label "$name")"
+            echo "before=$before"; echo "before_label=$before_label"
+            echo "limit=$LIMIT"; echo "parts=$parts"; echo "matrix=$(jq -nc "[range(1; $parts + 1)]")"; echo "result=$result"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  papers:
+    name: Papers
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { path: evals, persist-credentials: false }
+      - name: Look for the stored papers
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers
+          key: papers-1000-text-v1-${{ needs.plan.outputs.limit }}-${{ hashFiles('evals/latex-visual/collections/papers-1000/manifest/files.jsonl') }}
+          lookup-only: true
+      # Python 3.14 reads the dataset's compression by itself, so nothing else is installed.
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with: { python-version: "3.14" }
+      - name: Download the papers
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: python "$PAPERS/scripts/download.py" --dest papers --text-only --workers 8 --limit ${{ needs.plan.outputs.limit }}
+      - name: Store them for the next runs
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  measure:
+    name: Measure (${{ matrix.part }}/${{ needs.plan.outputs.parts }})
+    needs: [plan, papers]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      PART: ${{ matrix.part }}/${{ needs.plan.outputs.parts }}
+      LIMIT: ${{ needs.plan.outputs.limit }}
+      AFTER: ${{ needs.plan.outputs.after_label }}
+      BEFORE: ${{ needs.plan.outputs.before && needs.plan.outputs.before_label }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { path: evals, persist-credentials: false }
+      - name: Scient Desktop, the version to measure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ env.DESKTOP }}
+          ref: ${{ needs.plan.outputs.after }}
+          path: after
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+      - name: Scient Desktop, the version to compare with
+        if: needs.plan.outputs.before != ''
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ env.DESKTOP }}
+          ref: ${{ needs.plan.outputs.before }}
+          path: before
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with: { node-version-file: after/package.json }
+      # The editor's own packages, without install scripts. Nothing is built or started.
+      - name: Install the editor's packages
+        run: |
+          set -euo pipefail
+          for version in after ${BEFORE:+before}; do
+            pnpm=$(jq -r '.packageManager | split("+")[0]' "$version/package.json")
+            (cd "$version" && npx --yes "$pnpm" install --frozen-lockfile --ignore-scripts --filter '@t3tools/web...' --reporter=append-only | tail -5)
+          done
+      - name: Restore the papers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers
+          key: papers-1000-text-v1-${{ needs.plan.outputs.limit }}-${{ hashFiles('evals/latex-visual/collections/papers-1000/manifest/files.jsonl') }}
+          fail-on-cache-miss: true
+      # Every file is compared with its checksum again, so a changed store cannot change a result.
+      - name: Check the papers
+        run: python3 "$PAPERS/scripts/download.py" --dest papers --text-only --limit "$LIMIT"
+      # Both versions on the same machine, one after the other, so that their times can be compared.
+      - name: Measure
+        env:
+          CAUSES: ${{ inputs.causes }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          for version in ${BEFORE:+before} after; do
+            label=$AFTER; if [[ $version == before ]]; then label=$BEFORE; fi
+            for what in run edit $([[ $CAUSES == true ]] && echo why); do
+              echo "::group::$what $version"; start=$SECONDS
+              node "$SUITE/$what.mjs" --checkout "$version" --label "$label" --corpus papers --limit "$LIMIT" --part "$PART" --workers 4 --timeout 600 --out "parts/$what-$version-${{ matrix.part }}.jsonl"
+              echo "$what $version took $((SECONDS - start)) s"; echo "::endgroup::"
+            done
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: part-${{ matrix.part }}
+          path: parts
+          retention-days: 3
+
+  report:
+    name: Report
+    needs: [plan, measure]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { path: evals, persist-credentials: false }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with: { node-version: "26" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: part-*, path: parts, merge-multiple: true }
+      - name: Join the parts and write the report
+        id: report
+        run: |
+          set -euo pipefail
+          mkdir result
+          for run in parts/*-1.jsonl; do
+            name=$(basename "$run" -1.jsonl)
+            node "$SUITE/merge.mjs" --out "result/$name.jsonl" parts/"$name"-*.jsonl
+          done
+          both() { for v in before after; do if [[ -f result/$1-$v.jsonl ]]; then echo "result/$1-$v.jsonl"; fi; done; }
+          mapfile -t runs < <(both run); mapfile -t edits < <(both edit); mapfile -t whys < <(both why)
+          node "$SUITE/report.mjs" "${runs[@]}" --json result/run.json > result/run.md
+          node "$SUITE/edit.mjs" --report "${edits[@]}" --json result/edit.json > result/edit.md
+          if (( ${#whys[@]} )); then node "$SUITE/why.mjs" --report "${whys[@]}" > result/why.md; fi
+          node "$SUITE/glance.mjs" --run result/run.json --edit result/edit.json > result/glance.md
+          for page in glance edit run why; do if [[ -f result/$page.md ]]; then cat "result/$page.md"; echo; fi; done >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ needs.plan.outputs.result }}
+          path: result
+          retention-days: 90
+      # GitHub emails about a failed nightly run. A comparison that someone asked for only shows the numbers.
+      - name: Fail when main got worse
+        if: github.event_name == 'schedule'
+        run: node "$SUITE/glance.mjs" --run result/run.json --edit result/edit.json --max-drop 1
+
+  tests:
+    name: Tests
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with: { node-version: "26" }
+      - run: node --test latex-visual/*.test.mjs
+      - run: python3 -B -m unittest discover -s latex-visual
+      - run: python3 -B -m unittest discover -s latex-visual/collections/papers-1000/tests

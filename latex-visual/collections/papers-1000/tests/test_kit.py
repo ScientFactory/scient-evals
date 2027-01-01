@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
 import rangeparquet as rp
-from download import download, folder_problems
+from download import download, folder_problems, text_only
 from unittest.mock import patch
 from safepaths import package_problem, path_problem
 from texinspect import inspect
@@ -84,6 +84,17 @@ class Corpus(unittest.TestCase):
                 self.assertEqual(fetch.call_count, 1)
             self.assertEqual((old / "keep").read_bytes(), b"mine")
             self.assertEqual((dest / "example/main.tex").read_bytes(), b"x")
+
+    def test_text_only_skips_figures_and_their_downloads(self):
+        paper = {"source_dir": "example", "segments": [
+            {"file": "figures", "compressed_bytes": 5, "frame_offset": 1}, {"file": "text", "compressed_bytes": 5, "frame_offset": 1}]}
+        listing = [{"path": "plot.pdf", "size": 1, "sha256": rp.sha256(b"y"), "segment": 0, "page_offset": 0},
+                   {"path": "Main.TEX", "size": 1, "sha256": rp.sha256(b"x"), "segment": 1, "page_offset": 0}]
+        with tempfile.TemporaryDirectory() as name:
+            with patch.object(rp, "read_page_prefix", return_value=((1).to_bytes(4, "little") + b"x", 5)) as fetch:
+                self.assertEqual(download(paper, text_only(listing), pathlib.Path(name)), "ok")
+            self.assertEqual([call.args[0] for call in fetch.call_args_list], ["text"])
+            self.assertEqual([p.name for p in pathlib.Path(name, "example").iterdir()], ["Main.TEX"])
 
     def test_slice_checks_length(self):
         page = (3).to_bytes(4, "little") + b"abc"
