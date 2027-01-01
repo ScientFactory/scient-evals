@@ -4,7 +4,7 @@ Scient Desktop's `main` against the Scientex branch of [scient-desktop #1788](ht
 
 - **Editing:** close. Scientex edits more formulas, but the suite understates formulas on `main` ([limits](../README.md#what-it-does-not-measure)). Words are about equal, with `main` slightly ahead.
 - **Drawing:** Scientex draws more prose, headings and tables. `main` draws far more title blocks, display equations, theorems and figures.
-- **Safety:** both opened every paper and kept every untouched source unchanged. Some edits on `main` also changed source farther away ("altered"). None did on Scientex.
+- **Safety:** both opened every paper and kept every untouched source unchanged. On `main`, 3.1% of formula edits and 0.2% of word edits also changed other source ("altered"); none did on Scientex. These cases have not been checked by hand.
 
 - **main:** tiptap, commit `8cbe24cbe44`, 2027-01-01
 - **scientex:** scientex, commit `ae5608fa051`, 2027-01-01
