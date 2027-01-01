@@ -95,7 +95,7 @@ Set `SCIENT_DESKTOP=/path/to/checkout` for the first one to include a real edito
 Runs land in `runtime/`, which Git ignores. They hold positions, outcomes, checksums and standard LaTeX names, without document text or names the document defines. Error messages are reduced to where the editor failed. To keep a comparison, save the report and its numbers in [`results/`](results/):
 
 ```sh
-node report.mjs A.jsonl B.jsonl --json results/2027-01-01-main-and-ink.json > results/2027-01-01-main-and-ink.md
+node report.mjs A.jsonl B.jsonl --json results/2027-01-01-main-and-branch.json > results/2027-01-01-main-and-branch.md
 ```
 
 Use full, unmodified commits for results you keep.
