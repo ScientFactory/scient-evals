@@ -29,12 +29,12 @@ Python 3.13 and earlier also need `pip install -r collections/papers-1000/requir
 
 | Question | How |
 | --- | --- |
-| Can it be edited in place? | For each document, up to 4 words and 4 formula characters are picked at random positions. One letter or digit is inserted at each through the editor's own code. It counts as editable when the source gains that insertion and nothing changes more than 4 characters away. |
+| Can it be edited in place? | For each document, up to 4 words and 4 formula characters are picked at random positions. One letter or digit is inserted at each through the editor's own code. It counts as editable when the source gains that insertion and nothing else changes except grouping braces or spaces within 4 characters. |
 | Is it drawn? | Every outermost equation, figure, theorem, list, heading and prose paragraph is located in the source. Each is drawn or boxed, meaning shown only as source. |
 | Is the title drawn? | One answer per document. |
 | Is an untouched document left alone? | The document is opened and written back with no edit. |
 
-Positions are chosen from the source alone, before any editor sees it. Every version gets the same targets, and repeat runs give the same answers. **Gained** and **lost** compare the same target in both versions, so read **lost** even when the percentage went up.
+Positions are chosen from the source alone, before any editor sees it. Comments, literal code and `\iffalse` branches are skipped. Every version gets the same targets, and repeat runs give the same answers. The report refuses to compare runs whose documents or targets differ. **Gained** and **lost** compare the same target in both versions, so read **lost** even when the percentage went up. "Unknown" means the engine could not say, and it counts as neither.
 
 Words sampled from Hebrew, Persian, accented and CJK text need `--unicode`. Use it in both runs or neither.
 
@@ -43,6 +43,7 @@ Words sampled from Hebrew, Persian, accented and CJK text need `--unicode`. Use 
 - **How the page looks.** "Drawn" means the editor has a structured view of the object. The formula or figure can still look wrong, so compare important cases with the PDF.
 - **The running app.** It calls the editor's document code. Typing speed, the caret, selection, keyboard shortcuts, input methods, saving and conflicts need their own tests.
 - **All of LaTeX.** The 1,000 papers are a fixed sample of openly licensed arXiv papers. See [how they were chosen](collections/papers-1000/README.md#how-the-papers-were-chosen).
+- **Conditions a document sets itself.** With `\newif\ifdraft`, both branches are measured.
 - **Multi-file editing.** Included files are joined before the document is opened.
 
 The Tiptap engine has no source position for its fields, so the suite finds them by their text. It misses some formulas that can be edited: in a hand check of 158 formulas counted as "shown, not editable", about 31 probably were editable. Treat a small formula difference between the two engines as a tie.
@@ -91,7 +92,7 @@ Set `SCIENT_DESKTOP=/path/to/checkout` for the first one to include a real edito
 
 ## Keep a result
 
-Runs land in `runtime/`, which Git ignores. They hold positions and outcomes, without document text. To keep a comparison, save the report and its numbers in [`results/`](results/):
+Runs land in `runtime/`, which Git ignores. They hold positions, outcomes, checksums and standard LaTeX names, without document text or names the document defines. Error messages are reduced to where the editor failed. To keep a comparison, save the report and its numbers in [`results/`](results/):
 
 ```sh
 node report.mjs A.jsonl B.jsonl --json results/2027-01-01-main-and-ink.json > results/2027-01-01-main-and-ink.md

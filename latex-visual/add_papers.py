@@ -155,7 +155,7 @@ def main():
         with open(table, "w", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(handle, COLUMNS, lineterminator="\n")
             writer.writeheader()
-            writer.writerows(rows)
+            writer.writerows({**row, **{k: " ".join(row[k].split()) for k in ("family", "title", "note")}} for row in rows)
         print(f"{case}: added, main file {root}, licence {licence or 'unknown'}")
     sys.exit(1 if failures else 0)
 

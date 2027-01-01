@@ -3,14 +3,51 @@ import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
 
-export function blankComments(s) {
-  return s.replace(/(^|[^\\])((?:\\\\)*)%[^\n]*/g, (m, a, b) => a + b + " ".repeat(m.length - a.length - b.length));
+const spaces = (s) => s.replace(/[^\n]/g, " ");
+const literalEnv = "verbatim\\*?|Verbatim\\*?|BVerbatim|LVerbatim|lstlisting|minted|filecontents\\*?|comment";
+// Names that start with \if but take their branches as arguments, so no \fi follows.
+const noFi = /^(?:iff|ifthenelse|iftoggle|ifbool|ifblank|ifdef|ifundef|ifstr\w+|ifnumcomp|ifdimcomp|ifpackageloaded|IfFileExists)$/;
+/** Blank what LaTeX does not read as text, and keep every other position: comments, literal code, \iffalse branches. */
+export function mask(s) {
+  const token = new RegExp(String.raw`%[^\n]*|\\verb(?![A-Za-z])\*?([^\s*]).*?\1|\\lstinline(?:\[[^\]\n]*\])?([^\sA-Za-z{\[*]).*?\2|\\begin\s*\{(${literalEnv})\}|\\(iffalse|iftrue)(?![A-Za-z@])|\\[A-Za-z@]+|\\[^]`, "g");
+  let out = "", at = 0, m;
+  const blank = (from, to) => { out += s.slice(at, from) + spaces(s.slice(from, to)); at = token.lastIndex = to; };
+  while ((m = token.exec(s))) {
+    const after = m.index + m[0].length;
+    if (m[0][0] === "%" || m[1] || m[2]) blank(m.index, after);
+    else if (m[3]) {
+      const close = `\\end{${m[3]}}`, end = s.indexOf(close, after);
+      if (end < 0) continue;
+      if (m[3] === "comment") blank(m.index, end + close.length);
+      else { blank(after, end); token.lastIndex = end + close.length; }
+    } else if (m[4]) {
+      const { other, fi } = branches(s, after);
+      if (fi < 0) continue;
+      if (m[4] === "iffalse") blank(m.index, other < 0 ? fi + 3 : other + 5);
+      else if (other >= 0) { const rest = mask(s.slice(after, other)); out += s.slice(at, after) + rest; at = other; blank(other, fi + 3); }
+    }
+  }
+  return out + s.slice(at);
+}
+/** The \else and \fi that belong to a conditional whose body starts at `from`. */
+function branches(s, from) {
+  const token = /%[^\n]*|\\(newif\s*\\if[A-Za-z@]*|if[A-Za-z@]*|else(?![A-Za-z@])|fi(?![A-Za-z@])|[A-Za-z@]+|[^])/g;
+  token.lastIndex = from;
+  let depth = 0, other = -1, m;
+  while ((m = token.exec(s))) {
+    const name = m[1];
+    if (!name || name.startsWith("newif")) continue;
+    if (name === "fi") { if (!depth--) return { other, fi: m.index }; }
+    else if (name === "else") { if (!depth && other < 0) other = m.index; }
+    else if (/^if/.test(name) && !noFi.test(name)) depth++;
+  }
+  return { other, fi: -1 };
 }
 /** Same flattening for both sides: literal \input / \include of files that exist. */
 export function assemble(path, depth = 0, root = dirname(path)) {
   const s = readFileSync(path, "latin1").includes("\u0000") ? "" : readText(path);
   if (depth > 6) return s;
-  const clean = blankComments(s);
+  const clean = mask(s);
   let out = "", at = 0, files = 1;
   for (const m of clean.matchAll(/\\(?:input|include)\s*\{([^{}\\]+)\}/g)) {
     const base = resolve(root, m[1].trim());
@@ -29,6 +66,8 @@ function readText(p) {
 }
 const keyArgs = /^(?:label|ref|eqref|pageref|cref|Cref|autoref|[cC]refrange|subref|cite\w*|[A-Za-z]*cite[pt]?|nocite|begin|end|includegraphics|graphicspath|url|href|input|include|bibliography\w*|usepackage|RequirePackage|bibitem|bibinfo|bibnamefont|bibfnamefont|hspace|vspace|color|textcolor|definecolor|newcommand|renewcommand|providecommand|def|DeclareMathOperator|newtheorem|setlength|addtolength|setcounter|addtocounter|hypersetup|pagestyle|thispagestyle|email|orcid\w*|ead|BibitemOpen|BibitemShut|Eprint|href@noop|newenvironment|tikzset|lstset|hyphenation|DOI|doi|ccsdesc|keywords|acm\w+|special|operatorname|mathrm|cline|cmidrule|multicolumn|multirow|resizebox|scalebox|rule|documentclass|svg\w*|epsfig|psfig|fontsize|selectlanguage|affiliation|address|institute|institution|affil|inst|fntext|cortext|pdfinfo|ensuremath|let|ifx|newcounter|refstepcounter|phantomsection|addcontentsline|markboth|counterwithin|numberwithin|theoremstyle|crefname|Crefname|creflabelformat|si|SI|unit|qty|num|ce|gls\w*|ac\w?|acrshort|acrfull|acrlong|newacronym)$/;
 const mathEnv = /^(?:equation|align|alignat|flalign|gather|multline|eqnarray|displaymath|math|subequations|dmath|IEEEeqnarray)\*?$/;
+// Text commands. Inside mathematics, their argument is text again.
+const textCmd = /^(?:text|mbox|hbox|textrm|textbf|textit|textsf|texttt|textnormal|intertext|tag)$/;
 const skipEnv = /^(?:tikzpicture|tikzcd|pgfpicture|axis|verbatim\*?|lstlisting|minted|Verbatim|filecontents\*?|comment|picture|pspicture\*?|CCSXML|CJK\*?|asy|forest)$/;
 // run.mjs --unicode sets UNICODE=1, which also samples Hebrew, Persian, accented and CJK words.
 const U = process.env.UNICODE === "1";
@@ -42,13 +81,14 @@ export function rng(seed) {
 }
 /** Walk the document once; return word and formula-character candidates with their construct. */
 export function candidates(source) {
-  const s = blankComments(source);
+  const s = mask(source);
   const docAt = s.search(/\\begin\s*\{document\}/), endAt = s.lastIndexOf("\\end{document}");
   const bodyFrom = docAt < 0 ? 0 : docAt, bodyTo = endAt < 0 ? s.length : endAt;
   const words = [], maths = [], envs = [], cmds = [];
   let i = 0, math = null, lastCmd = null, mathId = -1;
   const mathStack = () => envs.some((e) => e.math);
-  const open = (kind, at) => { math = { kind, at }; mathId++; };
+  const open = (kind, at) => { math = { kind, at, depth: cmds.length }; mathId++; };
+  const inText = () => { const from = math?.depth ?? envs.find((e) => e.math)?.depth; return from !== undefined && cmds.slice(from).some((x) => x && textCmd.test(x)); };
   while (i < bodyTo) {
     const c = s[i];
     if (c === "\\") {
@@ -62,7 +102,7 @@ export function candidates(source) {
       if (m[1] === "begin" || m[1] === "end") {
         const e = /^\\(?:begin|end)\s*\{([^{}]*)\}/.exec(s.slice(i, i + 80));
         if (e) {
-          if (m[1] === "begin") { const isM = mathEnv.test(e[1]); if (isM && !mathStack()) mathId++; envs.push({ name: e[1], math: isM, skip: skipEnv.test(e[1]) }); }
+          if (m[1] === "begin") { const isM = mathEnv.test(e[1]); if (isM && !mathStack()) mathId++; envs.push({ name: e[1], math: isM, depth: cmds.length, skip: skipEnv.test(e[1]) }); }
           else { const k = envs.map((x) => x.name).lastIndexOf(e[1]); if (k >= 0) envs.length = k; }
           i += e[0].length; lastCmd = "begin";
           // tabular / figure arguments right after \begin are not text
@@ -73,6 +113,7 @@ export function candidates(source) {
       }
       i += m[0].length; lastCmd = m[1]; continue;
     }
+    if (c === "$" && inText()) { i++; continue; } // $x$ inside \text{} of a formula belongs to that formula
     if (c === "$") {
       const dbl = s[i + 1] === "$";
       if (math) { const was = math; math = null; i += was.kind === "$$" && dbl ? 2 : 1; }
@@ -98,7 +139,7 @@ export function candidates(source) {
         words.push({ at: i, word: w, env: envs.filter((e) => e.name !== "document").map((e) => e.name), cmd: ctxCmd.at(-1) ?? null, pre: !inBody });
       i += w.length; lastCmd = null; continue;
     }
-    if (isMath && inBody && /[A-Za-z0-9]/.test(c) && !keyed && !skip && !ctxCmd.some((x) => /^(text|mbox|textrm|textbf|hbox|textit|tag)$/.test(x)))
+    if (isMath && inBody && /[A-Za-z0-9]/.test(c) && !keyed && !skip && !inText())
       maths.push({ at: i, id: mathId, env: envs.filter((e) => e.name !== "document").map((e) => e.name), kind: math ? (math.kind === "$" || math.kind === "inline" ? "inline" : "display") : "display", cmd: ctxCmd.at(-1) ?? null });
     if (!/\s/.test(c)) lastCmd = null;
     i++;

@@ -24,6 +24,14 @@ export function summarize(a, b) {
   const runs = b ? [a, b] : [a];
   if (b) for (const k of ["collection", "documents", "words", "formulas", "unicode"])
     if (a.meta[k] !== b.meta[k]) throw new Error(`The runs differ in ${k} (${a.meta[k]} and ${b.meta[k]}), so they cannot be compared`);
+  if (b) {
+    const missing = [...a.docs.keys()].find((id) => !b.docs.has(id)) ?? [...b.docs.keys()].find((id) => !a.docs.has(id));
+    if (missing) throw new Error(`Only one of the runs measured ${missing}, so they cannot be compared`);
+    for (const [id, d] of a.docs) {
+      const other = b.docs.get(id);
+      if (d.source && other.source && d.source !== other.source) throw new Error(`${id}: the document changed between the two runs. Measure both versions again on the same files`);
+    }
+  }
   const ids = [...a.docs.keys()].filter((id) => runs.every((r) => r.docs.has(id) && !r.docs.get(id).error));
   const out = {
     runs: runs.map((r) => r.meta), compared: ids.length,
@@ -37,12 +45,12 @@ export function summarize(a, b) {
       const lists = runs.map((r) => m.list(r.docs.get(id)));
       if (b && lists[0].length !== lists[1].length) throw new Error(`${id}: the two runs measured different targets`);
       lists[0].forEach((t, i) => {
-        if (b && lists[1][i].at !== t.at) throw new Error(`${id}: the two runs measured different targets`);
+        if (b && (lists[1][i].at !== t.at || lists[1][i].kind !== t.kind)) throw new Error(`${id}: the two runs measured different targets`);
         const got = lists.map((l) => m.outcome(l[i]));
         const g = (groups[m.group?.(t) ?? "all"] ??= { n: 0, outcomes: runs.map(() => ({})), gained: 0, lost: 0 });
         g.n++;
         got.forEach((x, k) => (g.outcomes[k][x] = (g.outcomes[k][x] ?? 0) + 1));
-        if (b) { g.gained += !good.has(got[0]) && good.has(got[1]); g.lost += good.has(got[0]) && !good.has(got[1]); }
+        if (b) { const sure = !got.includes("unknown"); g.gained += sure && !good.has(got[0]) && good.has(got[1]); g.lost += sure && good.has(got[0]) && !good.has(got[1]); }
       });
     }
     out[name] = groups;

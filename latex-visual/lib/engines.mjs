@@ -1,7 +1,7 @@
 // One adapter per editor engine. Each opens a source and answers the same questions:
 //   blocks               how each block is drawn: "shown", "partial" or "boxed"
 //   word(w), math(m)     try one insertion there; what happened to the source?
-//   object(o)            is this object drawn, or only available as source?
+//   object(o)            is this object drawn, or only available as source? "unknown" if the engine cannot say
 //   title                "shown", "boxed" or "none"
 //   unchanged()          does writing back an untouched document keep the source?
 // To support a new engine, add its entry file to ENGINES in load.mjs and an adapter here.
@@ -11,10 +11,18 @@ const insert = (s, at, text) => s.slice(0, at) + text + s.slice(at);
 /** Compare an edited source with the one intended change. */
 export function judge(source, got, at, text) {
   if (got === insert(source, at, text)) return "exact";
-  const slack = 4; // e.g. grouping braces added around the edited field
-  return got.startsWith(source.slice(0, Math.max(0, at - slack))) && got.endsWith(source.slice(Math.min(source.length, at + slack)))
-    ? "local"
-    : "altered";
+  const slack = 4, from = Math.max(0, at - slack), to = Math.min(source.length, at + slack);
+  if (got.length < source.length + text.length || !got.startsWith(source.slice(0, from)) || !got.endsWith(source.slice(to))) return "altered";
+  // Nearby, the editor may add grouping braces or spaces. Everything else must be the intended text, in order.
+  const want = insert(source.slice(from, to), at - from, text), have = got.slice(from, got.length - (source.length - to));
+  let i = 0, braces = 0;
+  for (const c of have) {
+    if (c === want[i]) i++;
+    else if (c === "{") braces++;
+    else if (c === "}") braces--;
+    else if (!/\s/.test(c)) return "altered";
+  }
+  return i === want.length && !braces ? "local" : "altered";
 }
 const landed = (r) => r === "exact" || r === "local" || r === "altered";
 
@@ -53,8 +61,33 @@ function scientex(api, source) {
     }
     return "nofield";
   }
-  const where = (i) => (i < 0 ? "missing" : blocks[i].state === "boxed" ? "boxed" : "shown");
   const none = new Set();
+  /** Leaves of the drawn page between two positions of its text. A chip stands in for source that is not drawn. */
+  function leaves(node, from, to, out = []) {
+    if (Array.isArray(node)) for (const x of node) leaves(x, from, to, out);
+    else if (node && typeof node === "object") {
+      if (typeof node.text === "string" && typeof node.from === "number") { if (node.from >= from && node.to <= to) out.push(node); }
+      else for (const k in node) leaves(node[k], from, to, out);
+    }
+    return out;
+  }
+  /** Is the source at `at` drawn? It lies between two text fields, so look at what the page has between them. */
+  function seen(at) {
+    const i = find(at);
+    if (i < 0) return "missing";
+    if (blocks[i].state !== "partial") return blocks[i].state;
+    let before = { source: -1, page: 0 }, after = { source: Infinity, page: Infinity };
+    for (const [k, field] of views[i].fields.entries()) {
+      const start = blocks[i].fields[k], end = start + field.text.length;
+      if (start < 0) continue;
+      if (source.slice(start, end) === field.text && at >= start && at < end) return "shown";
+      if (start <= at && start > before.source) before = { source: start, page: field.from + field.text.length };
+      if (start > at && start < after.source) after = { source: start, page: field.from };
+    }
+    const between = before.page <= after.page ? leaves(views[i].tree, before.page, after.page) : [];
+    const chips = between.filter((x) => x.chip || x.text === "\u2b1a").length;
+    return !between.length || (chips && chips < between.length) ? "unknown" : chips ? "boxed" : "shown";
+  }
   return {
     blocks,
     title: views.some((v) => v.title) ? "shown" : views.some((v, i) => blocks[i].state === "boxed" && /title/i.test(v.protectedBlock?.label ?? "")) ? "boxed" : "none",
@@ -62,12 +95,11 @@ function scientex(api, source) {
     word(w) {
       const r = type(w.at, w.word.length, "q");
       if (landed(r)) return { r };
-      const i = find(w.at), holds = (v) => texts(v, none).some((t) => t.includes(w.word));
-      return { r, seen: views.some(holds) ? "shown" : where(i) === "boxed" ? "boxed" : "missing" };
+      return { r, seen: views.some((v) => texts(v.tree, none).some((t) => t.includes(w.word))) ? "shown" : seen(w.at).replace("shown", "missing") };
     },
     math(m) {
       const r = type(m.at, 1, "7");
-      return landed(r) ? { r } : { r, seen: where(find(m.at)) };
+      return landed(r) ? { r } : { r, seen: seen(m.at) };
     },
     object(o) {
       const b = blocks[find(o.at)];
@@ -75,7 +107,7 @@ function scientex(api, source) {
       if (b.state !== "partial") return b.state;
       // The block has gaps. Judge this object by whether anything inside it can be reached.
       const end = o.end ?? o.at + 60;
-      return b.fields.some((x) => x >= o.at && x < end) ? "shown" : "boxed";
+      return b.fields.some((x) => x >= o.at && x < end) ? "shown" : seen(o.at);
     },
   };
 }
@@ -171,7 +203,9 @@ function tiptap(api, source) {
         if (r !== "nofield") break;
       }
       if (r === "nofield") r = typeInShortFormula(i, m);
-      return landed(r) ? { r } : { r, seen: blocks[i].state === "boxed" ? "boxed" : "shown" };
+      if (landed(r)) return { r };
+      const near = source.slice(Math.max(blocks[i].from, m.at - 8), Math.min(blocks[i].to, m.at + 9));
+      return { r, seen: blocks[i].state === "boxed" || blocks[i].raw.some((x) => x.includes(near)) ? "boxed" : "shown" };
     },
     object(o) {
       const b = blocks[find(o.at)];
