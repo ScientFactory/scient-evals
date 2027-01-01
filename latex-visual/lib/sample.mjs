@@ -43,6 +43,13 @@ function branches(s, from) {
   }
   return { other, fi: -1 };
 }
+/** Where the text starts and ends. LaTeX stops reading at the first \end{document}. `s` must be masked. */
+export function bounds(s) {
+  const begin = /\\begin\s*\{document\}/.exec(s);
+  const from = begin ? begin.index + begin[0].length : 0;
+  const end = s.indexOf("\\end{document}", from);
+  return { begin: begin ? begin.index : 0, from, to: end < 0 ? s.length : end };
+}
 /** Same flattening for both sides: literal \input / \include of files that exist. */
 export function assemble(path, depth = 0, root = dirname(path)) {
   const s = readFileSync(path, "latin1").includes("\u0000") ? "" : readText(path);
@@ -53,7 +60,11 @@ export function assemble(path, depth = 0, root = dirname(path)) {
     const base = resolve(root, m[1].trim());
     const hit = [base + ".tex", base].find((p) => p.startsWith(resolve(root) + sep) && existsSync(p) && /\.(tex|ltx|tikz|pgf|bbl)$/i.test(p));
     if (!hit) continue;
-    out += s.slice(at, m.index) + assemble(hit, depth + 1, root);
+    let part = assemble(hit, depth + 1, root);
+    // An included file that is a document of its own gives only its body, as the packages that allow this do.
+    const own = mask(part);
+    if (/\\begin\s*\{document\}/.test(own)) { const b = bounds(own); part = part.slice(b.from, b.to); }
+    out += s.slice(at, m.index) + part;
     at = m.index + m[0].length;
     files++;
   }
@@ -82,8 +93,7 @@ export function rng(seed) {
 /** Walk the document once; return word and formula-character candidates with their construct. */
 export function candidates(source) {
   const s = mask(source);
-  const docAt = s.search(/\\begin\s*\{document\}/), endAt = s.lastIndexOf("\\end{document}");
-  const bodyFrom = docAt < 0 ? 0 : docAt, bodyTo = endAt < 0 ? s.length : endAt;
+  const { begin: bodyFrom, to: bodyTo } = bounds(s);
   const words = [], maths = [], envs = [], cmds = [];
   let i = 0, math = null, lastCmd = null, mathId = -1;
   const mathStack = () => envs.some((e) => e.math);
