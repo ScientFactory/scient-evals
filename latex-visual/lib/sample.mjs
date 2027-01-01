@@ -1,6 +1,6 @@
 // Reader-independent sampling of edit positions. Knows nothing about either editor.
-import { readFileSync, existsSync } from "node:fs";
-import { dirname, resolve, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
 
 const spaces = (s) => s.replace(/[^\n]/g, " ");
@@ -58,7 +58,7 @@ export function assemble(path, depth = 0, root = dirname(path)) {
   let out = "", at = 0, files = 1;
   for (const m of clean.matchAll(/\\(?:input|include)\s*\{([^{}\\]+)\}/g)) {
     const base = resolve(root, m[1].trim());
-    const hit = [base + ".tex", base].find((p) => p.startsWith(resolve(root) + sep) && existsSync(p) && /\.(tex|ltx|tikz|pgf|bbl)$/i.test(p));
+    const hit = [base + ".tex", base].filter((p) => p.startsWith(resolve(root) + sep) && /\.(tex|ltx|tikz|pgf|bbl)$/i.test(p)).map((p) => stored(p, resolve(root))).find(Boolean);
     if (!hit) continue;
     let part = assemble(hit, depth + 1, root);
     // An included file that is a document of its own gives only its body, as the packages that allow this do.
@@ -69,6 +69,17 @@ export function assemble(path, depth = 0, root = dirname(path)) {
     files++;
   }
   return out + s.slice(at);
+}
+/** The file at this path, in any letter case when none has this exact name. TeX finds those too, and macOS and Windows do not tell them apart, so every computer must read the same document. */
+function stored(path, root) {
+  if (existsSync(path)) return path;
+  let at = root;
+  for (const name of relative(root, path).split(sep)) {
+    const found = existsSync(at) && readdirSync(at).sort().find((x) => x.toLowerCase() === name.toLowerCase());
+    if (!found) return undefined;
+    at = join(at, found);
+  }
+  return at;
 }
 function readText(p) {
   const b = readFileSync(p);

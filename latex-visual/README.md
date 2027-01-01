@@ -40,6 +40,22 @@ node speed.mjs --checkout ../../scient-desktop --label main
 
 Python 3.13 and earlier also need `pip install -r collections/papers-1000/requirements.txt` for the download.
 
+## On GitHub
+
+A full run keeps a computer busy for a long time, so let GitHub do it. Open [LaTeX Visual under Actions](https://github.com/ScientFactory/scient-evals/actions/workflows/latex-visual.yml), press **Run workflow** and name a version of Scient Desktop: a branch, a commit or a pull request number. Or:
+
+```sh
+gh workflow run latex-visual.yml --repo ScientFactory/scient-evals -f ref=1788
+```
+
+It measures that version and the commit on `main` that it started from, on the same machines. `-f compare=main` compares with today's `main` instead, `-f papers=50` is a quick look, and `-f causes=true` also finds out why parts are not drawn. The run's page shows the report, and its artifact holds the raw results for 90 days.
+
+**Every night** it measures `main` and compares it with the last night that was measured. The run fails, and GitHub sends its usual notice, when something works over 1 percentage point less often than before.
+
+The [workflow](../.github/workflows/latex-visual.yml) only reads Scient Desktop's public code. It adds no check to that repository. Both share the organization's limit on jobs at the same time, so it uses at most four machines at once.
+
+GitHub's machines differ in speed. Compare times only within one run, and measure small differences in speed on a quiet computer.
+
 ## What it measures
 
 | Question | How |
@@ -161,7 +177,7 @@ Never add a private or unpublished document. To measure one, keep its collection
 Run the checks from the repository root before you commit:
 
 ```sh
-node --test latex-visual/suite.test.mjs latex-visual/causes.test.mjs latex-visual/edit.test.mjs
+node --test latex-visual/*.test.mjs
 python3 -B -m unittest discover -s latex-visual
 python3 -B -m unittest discover -s latex-visual/collections/papers-1000/tests
 ```

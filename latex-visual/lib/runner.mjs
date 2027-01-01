@@ -1,4 +1,4 @@
-// What run.mjs and why.mjs share: the options, the checks before a run, the worker processes and the saved file.
+// What run.mjs, why.mjs and edit.mjs share: the options, the checks before a run, the worker processes and the saved file.
 import { execFileSync, fork } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,10 +11,10 @@ const here = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fail = (message) => { console.error(message); process.exit(2); };
 export const options = {
   checkout: { type: "string" }, label: { type: "string" }, commit: { type: "string" },
-  collection: { type: "string", default: "papers-1000" }, corpus: { type: "string" }, limit: { type: "string" },
+  collection: { type: "string", default: "papers-1000" }, corpus: { type: "string" }, limit: { type: "string" }, part: { type: "string" },
   workers: { type: "string", default: "4" }, timeout: { type: "string", default: "120" }, out: { type: "string" },
 };
-const usage = (script) => `Usage: node ${script} --checkout PATH --label NAME [--collection NAME] [--limit N] [--corpus DIR] [--workers N]`;
+const usage = (script) => `Usage: node ${script} --checkout PATH --label NAME [--collection NAME] [--limit N] [--part K/N] [--corpus DIR] [--workers N]`;
 
 /** Check the options and the documents. `numbers` are further options that must be positive numbers. */
 export function prepare(script, o, numbers = []) {
@@ -24,9 +24,13 @@ export function prepare(script, o, numbers = []) {
   // These two go into files that are published.
   if (o.commit !== undefined && !/^[0-9a-f]{7,40}$/.test(o.commit)) fail("--commit must be a commit hash");
   if (!/^[\w.-]+$/.test(o.collection)) fail("--collection may hold letters, digits, dot, dash and underscore");
+  // One of N equal shares, so that several computers can measure a collection together. merge.mjs joins them.
+  const [part, parts] = (o.part ?? "1/1").split("/").map(Number);
+  if (!/^\d+\/\d+$/.test(o.part ?? "1/1") || part < 1 || part > parts) fail("--part must be K/N, such as 2/8");
   const checkout = resolve(o.checkout), folder = join(here, "collections", o.collection);
   if (!existsSync(join(folder, "cases.csv"))) fail(`No collection ${o.collection}: ${join(folder, "cases.csv")} is missing`);
-  const cases = readCases(folder, o.corpus && resolve(o.corpus)).slice(0, o.limit ? +o.limit : undefined);
+  const cases = readCases(folder, o.corpus && resolve(o.corpus)).slice(0, o.limit ? +o.limit : undefined).filter((_, i) => i % parts === part - 1);
+  if (!cases.length) fail(`--part ${o.part} holds no documents`);
   const absent = cases.filter((c) => !existsSync(c.path));
   if (absent.length) fail(`${absent.length} of ${cases.length} documents are not on this computer (first: ${absent[0].id}).\nDownload them as the collection's README explains, or pass --corpus.`);
   // A changed document would make two runs incomparable, so refuse it up front.
@@ -40,7 +44,7 @@ export function prepare(script, o, numbers = []) {
       return { commit: git("rev-parse", "HEAD"), modified: git("status", "--porcelain", "--", "packages", "apps/web/src") !== "" };
     } catch { return fail("The checkout is not a Git checkout. Pass --commit to record which version this is."); }
   };
-  const meta = { label: o.label, ...revision(), engine: detectEngine(checkout), collection: o.collection, documents: cases.length, node: process.version, date: new Date().toISOString().slice(0, 10) };
+  const meta = { label: o.label, ...revision(), engine: detectEngine(checkout), collection: o.collection, documents: cases.length, node: process.version, date: new Date().toISOString().slice(0, 10), ...(parts > 1 && { part, parts }) };
   console.log(`${meta.label}: ${meta.engine} at ${meta.commit.slice(0, 11)}${meta.modified ? " with local changes" : ""}, ${cases.length} documents`);
   return { checkout, cases, meta };
 }

@@ -2,6 +2,7 @@
 
     python scripts/download.py --dest corpus            # all 1,000 papers
     python scripts/download.py --dest corpus --limit 50 # first 50 in benchmark order
+    python scripts/download.py --dest text --text-only  # keep only what the editor reads, about 90 MB
 
 Needs Python 3.10+. Before Python 3.14 it also needs `pip install zstandard`.
 Safe to stop and run again: finished papers are checked and skipped.
@@ -20,6 +21,7 @@ from safepaths import package_problem
 MAX_PAPER_BYTES = 15_000_000
 MAX_PAPER_FILES = 400
 MAX_COMPRESSED_BYTES = 25_000_000   # per segment
+TEXT = {".tex", ".ltx", ".tikz", ".pgf", ".bbl"}   # the files that assemble() in lib/sample.mjs reads
 KIT = pathlib.Path(__file__).resolve().parent.parent
 
 
@@ -82,6 +84,8 @@ def download(paper, listing, dest):
 def write_package(paper, listing, partial, target):
     for number, segment in enumerate(paper["segments"]):
         rows = [f for f in listing if f["segment"] == number]
+        if not rows:
+            continue
         if segment["compressed_bytes"] > MAX_COMPRESSED_BYTES:
             return "segment is over the size cap"
         needed = max(f["page_offset"] + 4 + f["size"] for f in rows)
@@ -100,12 +104,17 @@ def write_package(paper, listing, partial, target):
     return "ok"
 
 
+def text_only(listing):
+    return [f for f in listing if pathlib.PurePosixPath(f["path"]).suffix.lower() in TEXT]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dest", type=pathlib.Path, default=KIT / "corpus")
     parser.add_argument("--manifest", type=pathlib.Path, default=KIT / "manifest")
     parser.add_argument("--limit", type=int, help="only the first N papers in benchmark order")
     parser.add_argument("--id", action="append", help="only this paper id; repeatable")
+    parser.add_argument("--text-only", action="store_true", help="keep only the LaTeX text; verify.py needs the whole papers")
     parser.add_argument("--workers", type=int, default=4, choices=range(1, 9))
     args = parser.parse_args()
     papers, files = load_manifest(args.manifest)
@@ -116,6 +125,8 @@ def main():
             parser.error("unknown paper ID")
         papers = [p for p in papers if p["id"] in args.id]
     papers = papers[:args.limit]
+    if args.text_only:
+        files = {p["id"]: text_only(files[p["id"]]) for p in papers}
     args.dest.mkdir(parents=True, exist_ok=True)
     size = sum(s["compressed_bytes"] for p in papers for s in p["segments"])
     print(f"{len(papers)} papers, at most {size / 1e9:.2f} GB to download", flush=True)
