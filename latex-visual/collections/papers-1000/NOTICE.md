@@ -34,4 +34,4 @@ where the paper's licence or copyright holder permits it.
 **Removal.** If a paper is yours and you want it out of this list,
 [open an issue](https://github.com/ScientFactory/scient-evals/issues).
 
-**The scripts.** No licence has been chosen for the scripts yet.
+**The scripts.** They are under this repository's [MIT License](../../../LICENSE), which does not cover the papers.
