@@ -1,6 +1,6 @@
 # Scient evaluations
 
-Private, reproducible evaluations of Scient. This repository owns the evaluation code, test material, candidate inventories and dated results. It has two parts:
+Reproducible evaluations of Scient. This repository owns the evaluation code, test material, candidate inventories and dated results. It has two parts:
 
 - **Local models through Scient Agent**, described below.
 - **[LaTeX Visual](latex-visual/README.md)**: how much of 1,000 real papers the Visual editor can draw and edit, for any Scient Desktop version.
@@ -50,4 +50,4 @@ Check the recorded CPU, GPU, memory, OS and observed context. Record actual acce
 
 ## Data handling
 
-Keep raw runs under `runtime/`, weights under `weights/` and large input data under `datasets/`. These directories are ignored. Commit only reviewed, shareable fixtures and sanitized results. Exclude credentials, local paths, session identifiers, personal data and raw logs. A private repository still requires permission to redistribute third-party material.
+Keep raw runs under `runtime/`, weights under `weights/` and large input data under `datasets/`. These directories are ignored. This repository is public. Commit only reviewed, shareable fixtures and sanitized results. Exclude credentials, local paths, session identifiers, personal data and raw logs. Add third-party material only if its licence allows redistribution.

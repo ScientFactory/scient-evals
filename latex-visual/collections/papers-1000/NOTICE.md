@@ -31,7 +31,7 @@ releases its file index under CC0 1.0 as well.
 [API terms](https://info.arxiv.org/help/api/tou.html) allow serving e-prints only
 where the paper's licence or copyright holder permits it.
 
-**Removal.** If a paper is yours and you want it out of this list, ask whoever
-shared this kit with you.
+**Removal.** If a paper is yours and you want it out of this list,
+[open an issue](https://github.com/ScientFactory/scient-evals/issues).
 
 **The scripts.** No licence has been chosen for the scripts yet.
