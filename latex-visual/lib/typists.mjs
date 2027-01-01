@@ -74,11 +74,17 @@ function scientex(api, text) {
     return paper.replace(revision, p, value);
   }
   const put = (p, c) => { const { text } = field(p); return commit({ ...p, caret: p.caret + c.length }, text.slice(0, p.caret) + c + text.slice(p.caret)); };
+  /** Text in a paragraph with formulas or styles that the browser edits as one (`proseField` in nativeProse.ts). There,
+   * Enter asks for an empty line. Versions without `richParagraph` have no such paragraphs. */
+  const formatted = (p) => { const b = paper.block(p.block), f = b.fields[p.field]; return !!b.richParagraph && !b.generatedInvocation && !b.placeholder && !f.math && !f.cell; };
   // The keys, as `onbeforeinput` and `onkeydown` in VisualInk.ts handle them.
   const keys = {
     type: (p, op) => paper.typeText?.(paper.revision, p, op.key, p.caret) || put(p, op.key),
     remove: (p, op) => { const { text } = field(p); return p.caret + op.length <= text.length && commit(p, text.slice(0, p.caret) + text.slice(p.caret + op.length)); },
-    split: (p) => (offers(p, "split") ? paper.transform(paper.revision, p, p.caret, "split") : put(p, "\n")),
+    split: (p) => {
+      if (offers(p, "split")) return paper.transform(paper.revision, p, p.caret, "split");
+      return formatted(p) && paper.replaceSelection ? paper.replaceSelection(paper.revision, p, p, "\n\n") : put(p, "\n");
+    },
     join: (p) => paper.eraseSymbol?.(paper.revision, p, true) || (offers(p, "joinPrevious") && paper.transform(paper.revision, p, p.caret, "joinPrevious")),
     bold: (p, op) => paper.transform(paper.revision, p, p.caret + op.length, "bold"),
   };
