@@ -1,6 +1,6 @@
 // List the objects of a LaTeX body (equations, figures, paragraphs...) by source position.
 // Like sample.mjs, this knows nothing about any editor.
-import { mask } from "./sample.mjs";
+import { bounds, mask } from "./sample.mjs";
 
 export const family = {
   figure: "figure", "figure*": "figure", wrapfigure: "figure",
@@ -34,10 +34,7 @@ function argumentsEnd(s, at) {
 /** Outermost objects only: an equation inside a theorem counts as part of the theorem. */
 export function objects(source) {
   const s = mask(source);
-  const begin = /\\begin\s*\{document\}/.exec(s);
-  const from = begin ? begin.index + begin[0].length : 0;
-  const end = s.lastIndexOf("\\end{document}");
-  const to = end < from ? s.length : end;
+  const { from, to } = bounds(s);
   const theorems = new Set(
     [...s.matchAll(/\\newtheorem\*?\s*\{([^{}]+)\}/g)].map((m) => m[1])
       .concat("theorem", "lemma", "proposition", "corollary", "definition", "remark", "example", "claim", "conjecture"),
@@ -90,4 +87,10 @@ export function objects(source) {
     if (!others.some((o) => o.at < b && (o.end ?? to) > a)) out.push({ kind: "prose paragraph", at: a, end: b });
   }
   return out;
+}
+
+/** Does LaTeX print a title block? Decided from the source, so that every editor is asked about the same papers. */
+export function hasTitle(source) {
+  const s = mask(source), { from, to } = bounds(s), body = s.slice(from, to);
+  return /\\maketitle(?![A-Za-z@])/.test(body) || (/\\begin\s*\{frontmatter\}/.test(body) && /\\title\s*[[{]/.test(body));
 }

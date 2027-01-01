@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseCsv, readCases } from "./lib/cases.mjs";
-import { adapters, judge } from "./lib/engines.mjs";
+import { adapters, judge, judgeCopy } from "./lib/engines.mjs";
 import { objects } from "./lib/objects.mjs";
 import { candidates, mask, pick } from "./lib/sample.mjs";
 import { format, readRun, summarize } from "./report.mjs";
@@ -87,12 +87,28 @@ test("an edit is exact, local or altered", () => {
   for (const got of ["abcdefghijkl", "abcdfqghijkl", "abcdefzghijkl", "abcdef{qghijkl"]) assert.equal(judge("abcdefghijkl", got, 6, "q"), "altered");
 });
 
+test("an exact edit of another copy is not damage", () => {
+  const text = "$x$ and $x$ and more";
+  assert.equal(judgeCopy(text, "$x$ and $x7$ and more", 2, "7"), "elsewhere");
+  assert.equal(judgeCopy(text, "$x7$ and $x$ and more", 2, "7"), "exact");
+  assert.equal(judgeCopy(text, "$x$ and $x7$ and mor", 2, "7"), "altered");
+  // An editor that holds the formula twice. Each copy is asked for, and that copy must be the one changed.
+  const source = body(text), from = source.indexOf("$"), to = from + text.length;
+  const math = (tex) => ({ type: "inlineMath", attrs: { tex } });
+  const node = { type: "paragraph", content: [math("x"), { type: "text", text: " and " }, math("x"), { type: "text", text: " and more" }] };
+  const api = {
+    projectLatexVisualDocument: () => ({ content: { content: [node] }, blocks: [{ from, to, source: text, node }] }),
+    applyLatexVisualDocumentChange: (_, __, content) => ({ source: source.slice(0, from) + content.content[0].content.map((n) => n.text ?? "$" + n.attrs.tex + "$").join("") + source.slice(to) }),
+  };
+  for (const at of [from + 1, source.lastIndexOf("$x") + 1]) assert.equal(adapters.tiptap(api, source).math({ at, kind: "inline" }).r, "exact");
+});
+
 test("csv fields may hold commas and quotes", () => {
   assert.deepEqual(parseCsv('\ufeffa,b,c\r\n1,"x, ""y""",\r\n'), [{ a: "1", b: 'x, "y"', c: "" }]);
 });
 
 test("every listed collection has unique cases", () => {
-  for (const [name, count] of [["constructed", 126], ["papers-1000", 1000]]) {
+  for (const [name, count] of [["constructed", 150], ["papers-1000", 1000]]) {
     const cases = readCases(join(here, "collections", name));
     assert.equal(cases.length, count);
     assert.equal(new Set(cases.map((c) => c.id)).size, count);

@@ -1,7 +1,9 @@
 // One adapter per editor engine. Each opens a source and answers the same questions:
 //   blocks               how each block is drawn: "shown", "partial" or "boxed"
 //   word(w), math(m)     try one insertion there; what happened to the source?
-//   object(o)            is this object drawn, or only available as source? "unknown" if the engine cannot say
+//   object(o)            "shown", "partial" (some of it is only source), "boxed" (all of it is), "missing", or
+//                        "unknown" if the engine cannot say
+//   reason(at)           the engine's own account of why the block at a position is boxed, as one of `reasons`
 //   title                "shown", "boxed" or "none"
 //   unchanged()          does writing back an untouched document keep the source?
 // To support a new engine, add its entry file to ENGINES in load.mjs and an adapter here.
@@ -24,7 +26,30 @@ export function judge(source, got, at, text) {
   }
   return i === want.length && !braces ? "local" : "altered";
 }
+/** An editor may hold the same text in several places. An exact edit of another copy is "elsewhere": no harm, and no answer. */
+export function judgeCopy(source, got, at, text) {
+  const r = judge(source, got, at, text);
+  if (r !== "altered" || got.length !== source.length + text.length) return r;
+  let i = 0;
+  while (i < source.length && source[i] === got[i]) i++;
+  for (let k = Math.max(0, i - text.length); k <= i; k++) if (insert(source, k, text) === got) return "elsewhere";
+  return r;
+}
 const landed = (r) => r === "exact" || r === "local" || r === "altered";
+
+/** The engines explain a boxed block in a sentence. Keep its meaning, which outlives the wording. */
+const reasons = [
+  [/change TeX syntax or definitions/, "reading: an earlier command changes TeX"],
+  [/^The definition of/, "reading: the environment's definition"],
+  [/does not yet support this/, "reading: the environment or something in it"],
+  [/cannot safely render/, "reading: a command or option"],
+];
+function nativeReason(block) {
+  if (!block) return "none given";
+  if (block.node.type !== "latexRawBlock") return "drawing: read, but not drawn";
+  const given = block.node.attrs?.reason, text = typeof given === "string" ? given : String(given?.message ?? given?.id ?? "");
+  return reasons.find(([r]) => r.test(text))?.[1] ?? "reading: none given";
+}
 
 function texts(value, skip, out = []) {
   if (typeof value === "string") out.push(value);
@@ -34,7 +59,7 @@ function texts(value, skip, out = []) {
 }
 
 function scientex(api, source) {
-  let session = api.createScientexSession(source), dirty = false;
+  let session = api.createScientexSession(source), dirty = false, compiled;
   const views = Array.from({ length: session.paper.length }, (_, i) => session.paper.block(i));
   const blocks = views.map((view, i) => {
     const { from, to } = session.blockSource(i);
@@ -102,13 +127,17 @@ function scientex(api, source) {
       return landed(r) ? { r } : { r, seen: seen(m.at) };
     },
     object(o) {
-      const b = blocks[find(o.at)];
+      const i = find(o.at), b = blocks[i];
       if (!b) return "missing";
       if (b.state !== "partial") return b.state;
-      // The block has gaps. Judge this object by whether anything inside it can be reached.
-      const end = o.end ?? o.at + 60;
-      return b.fields.some((x) => x >= o.at && x < end) ? "shown" : seen(o.at);
+      // The block has gaps. Are any of them inside this object?
+      const end = o.end ?? o.at + 60, inside = b.fields.flatMap((x, k) => (x >= o.at && x < end ? [views[i].fields[k]] : []));
+      if (!inside.length) return seen(o.at);
+      const all = views[i].fields, first = all.indexOf(inside[0]), last = all.indexOf(inside.at(-1));
+      const from = first ? all[first - 1].from + all[first - 1].text.length : 0, to = all[last + 1]?.from ?? Infinity;
+      return leaves(views[i].tree, from, to).some((x) => x.chip || x.text === "\u2b1a") ? "partial" : "shown";
     },
+    reason: (at) => nativeReason((compiled ??= api.compileScientex?.(source))?.blocks.find((b) => at >= b.from && at < b.to)),
   };
 }
 
@@ -132,9 +161,12 @@ function tiptap(api, source) {
   function write(content, at, text) {
     try {
       const got = api.applyLatexVisualDocumentChange(source, projection, content)?.source;
-      return got === undefined || got === source ? "refused" : judge(source, got, at, text);
+      return got === undefined || got === source ? "refused" : judgeCopy(source, got, at, text);
     } catch { return "threw"; }
   }
+  /** Of several attempts, keep the one that says most about the target. */
+  const order = ["nofield", "refused", "threw", "elsewhere", "altered", "local", "exact"];
+  const better = (a, b) => (order.indexOf(b) > order.indexOf(a) ? b : a);
   /** The same text may be stored more than once in a node, so try each copy, then all together. */
   function type(i, needle, offset, text, at) {
     const found = paths(nodes[i], needle).slice(0, 8);
@@ -149,7 +181,8 @@ function tiptap(api, source) {
       }
       const r = write(content, at, text);
       if (r === "exact") return r;
-      if (r !== "refused") best = r;
+      // Changing every copy at once can spoil a copy that is text of its own. That says nothing about the editor.
+      if (set.length === 1 || r === "local") best = better(best, r);
     }
     return best;
   }
@@ -164,13 +197,16 @@ function tiptap(api, source) {
       (n.content ?? []).forEach((c, j) => walk(c, [...path, j]));
     };
     walk(nodes[i], []);
+    // The same formula may occur often, so start with the copy that has the same place in the order.
+    const same = [...source.slice(blocks[i].from, blocks[i].to).matchAll(/\$([^$]+)\$/g)].filter((x) => x[1].trim() === body), nth = same.findIndex((x) => blocks[i].from + x.index === open);
+    if (same.length === formulas.length && nth > 0) formulas.unshift(...formulas.splice(nth, 1));
     let r = "nofield";
     for (const path of formulas.slice(0, 6)) {
       const content = structuredClone(projection.content);
       let node = content.content[i];
       for (const j of path) node = node.content[j];
       for (const k of ["tex", "latex"]) if (node.attrs[k] === body) node.attrs[k] = insert(body, offset + 1, "7");
-      r = write(content, m.at + 1, "7");
+      r = better(r, write(content, m.at + 1, "7"));
       if (r === "exact") break;
     }
     return r;
@@ -202,7 +238,7 @@ function tiptap(api, source) {
         r = type(i, needle, m.at - from + 1, "7", m.at + 1);
         if (r !== "nofield") break;
       }
-      if (r === "nofield") r = typeInShortFormula(i, m);
+      if (r === "nofield" || r === "elsewhere") r = better(r, typeInShortFormula(i, m));
       if (landed(r)) return { r };
       const near = source.slice(Math.max(blocks[i].from, m.at - 8), Math.min(blocks[i].to, m.at + 9));
       return { r, seen: blocks[i].state === "boxed" || blocks[i].raw.some((x) => x.includes(near)) ? "boxed" : "shown" };
@@ -211,8 +247,16 @@ function tiptap(api, source) {
       const b = blocks[find(o.at)];
       if (!b) return "missing";
       if (b.state === "boxed") return "boxed";
-      const head = source.slice(o.at, o.at + 50).trim();
-      return b.raw.some((r) => r.includes(head)) ? "boxed" : "shown";
+      const text = source.slice(o.at, o.end ?? o.at + 60), head = text.slice(0, 50).trim();
+      if (b.raw.some((r) => r.includes(head))) return "boxed";
+      return b.raw.some((r) => r.trim() && text.includes(r.trim())) ? "partial" : "shown";
+    },
+    reason(at) {
+      const block = projection.blocks[find(at)];
+      if (!block || block.node.type === "latexRawBlock") return nativeReason(block);
+      const head = source.slice(at, at + 50).trim();
+      const inner = (n) => (n.type === "latexRawBlock" ? (String(n.attrs?.raw ?? "").includes(head) ? n : undefined) : (n.content ?? []).map(inner).find(Boolean));
+      return nativeReason({ node: inner(block.node) ?? block.node });
     },
   };
 }
