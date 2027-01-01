@@ -1,0 +1,34 @@
+% Constructs: tikzposter, \maketitle, columns, \block, \note, \coloredbox, maths.
+\documentclass[25pt,a0paper,portrait]{tikzposter}
+\usepackage{amsmath,booktabs}
+\title{Sleep Spindles Predict Overnight Memory Gain}
+\author{F. Moreau, T. Okeke}
+\institute{Centre for Sleep Research}
+\usetheme{Simple}
+\begin{document}
+\maketitle
+\begin{columns}
+\column{0.5}
+\block{Background}{Spindles are 11--16\,Hz bursts in non-REM sleep. We asked whether their
+density predicts recall of word pairs.}
+\block{Methods}{
+\begin{itemize}
+\item 42 adults, two nights each
+\item 64-channel EEG
+\item Recall tested before and after sleep
+\end{itemize}}
+\column{0.5}
+\block{Model}{\[ \Delta R_i = \beta_0 + \beta_1 D_i + \beta_2 A_i + \varepsilon_i \]}
+\block{Results}{
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Term & Estimate & SE\\ \midrule
+Density & 0.42 & 0.11\\ Age & $-0.08$ & 0.05\\
+\bottomrule
+\end{tabular}
+\end{center}
+\coloredbox{Density, not amplitude, carried the effect.}}
+\note[targetoffsety=-6cm,width=8cm]{Preregistered analysis}
+\end{columns}
+\end{document}

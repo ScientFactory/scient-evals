@@ -1,0 +1,31 @@
+% Constructs: hand-made titlepage environment with \vfill, \rule, tabular of authors,
+% \includegraphics logo, \renewcommand{\abstractname}, \newpage, roman page numbering.
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\begin{titlepage}
+  \centering
+  \includegraphics[width=2.5cm]{../figures/img/rings.png}\par\vspace{1cm}
+  {\scshape\LARGE Faculty of Engineering\par}
+  \vspace{1.5cm}
+  \rule{\linewidth}{0.5mm}\\[0.4cm]
+  {\huge\bfseries Vibration Monitoring of a Footbridge\par}
+  \rule{\linewidth}{0.5mm}\\[1.5cm]
+  \begin{tabular}{rl}
+    Author:     & Ola Nordmann \\
+    Supervisor: & Prof.\ Kari Hansen \\
+    Module:     & STR-4120 \\
+  \end{tabular}
+  \vfill
+  {\large \today\par}
+\end{titlepage}
+\pagenumbering{roman}
+\renewcommand{\abstractname}{Executive Summary}
+\begin{abstract}
+The first vertical mode of the bridge lies at 2.1\,Hz, inside the range of walking pace.
+\end{abstract}
+\newpage
+\pagenumbering{arabic}
+\section{Measurements}
+Three accelerometers recorded for 48 hours at mid-span and quarter points.
+\end{document}

@@ -1,0 +1,47 @@
+% Constructs: subcaption subfigure environments, \subcaptionbox, \subref, \captionsetup,
+% subtable, side-by-side minipage figures with separate captions.
+\documentclass{article}
+\usepackage{graphicx,subcaption,booktabs}
+\captionsetup[sub]{font=small,labelformat=parens}
+\begin{document}
+\section{Conditions}
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{img/gradient.png}
+    \caption{Control}\label{fig:a}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{img/rings.png}
+    \caption{Treated}\label{fig:b}
+  \end{subfigure}
+  \hfill
+  \subcaptionbox{Washout\label{fig:c}}[0.32\textwidth]{\includegraphics[width=\linewidth]{img/noise.png}}
+  \caption{Three conditions. Panel \subref{fig:b} shows the response.}\label{fig:all}
+\end{figure}
+Figures~\ref{fig:a}--\ref{fig:c} belong to Figure~\ref{fig:all}.
+\begin{figure}[h]
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.9\linewidth]{img/bars.png}
+    \captionof{figure}{Dose response.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.6\linewidth]{img/rings.png}
+    \caption{Diffraction pattern.}
+  \end{minipage}
+\end{figure}
+\begin{table}[h]
+  \begin{subtable}{0.45\linewidth}\centering
+    \begin{tabular}{lr}\toprule Arm & $n$\\ \midrule A & 40\\ B & 42\\ \bottomrule\end{tabular}
+    \caption{Allocation}
+  \end{subtable}
+  \begin{subtable}{0.45\linewidth}\centering
+    \begin{tabular}{lr}\toprule Arm & Age\\ \midrule A & 54.1\\ B & 53.7\\ \bottomrule\end{tabular}
+    \caption{Mean age}
+  \end{subtable}
+  \caption{Baseline.}
+\end{table}
+\end{document}

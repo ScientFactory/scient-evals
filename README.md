@@ -1,6 +1,11 @@
 # Scient evaluations
 
-Private, reproducible tests of local models through Scient Agent. This repository owns the evaluation code, synthetic studies, candidate inventories and dated results. [Scient](https://github.com/ScientFactory/Scient) owns product decisions and the broader scientific validation strategy.
+Private, reproducible evaluations of Scient. This repository owns the evaluation code, test material, candidate inventories and dated results. It has two parts:
+
+- **Local models through Scient Agent**, described below.
+- **[LaTeX Visual](latex-visual/README.md)**: how much of 1,000 real papers the Visual editor can draw and edit, for any Scient Desktop version.
+
+[Scient](https://github.com/ScientFactory/Scient) owns product decisions and the broader scientific validation strategy.
 
 ## First run on Windows or macOS
 
@@ -32,6 +37,7 @@ Choose a new output path for each run. A correct fact with extra wording can fai
 | What would qualify a model for a task? | [Proposed evaluation method](docs/model-evaluation-methodology.md) |
 | How do I run the agent and desktop trials? | [Runner](runners/scient-agent/README.md), [sample project](fixtures/study-v1/project/) and [separate prompts](fixtures/study-v1/prompts.txt) |
 | What actually happened? | [Windows pilot](reports/local-agent-evaluation-2026-12-24.md) and [sanitized attempts](results/windows-pilot-2026-12-24.jsonl) |
+| How well does LaTeX Visual handle real papers? | [LaTeX Visual suite](latex-visual/README.md) and its [results](latex-visual/results/) |
 | Does an agent use Compute the way Desktop asks? | [Compute behavior cases](runners/scient-agent/README.md#compute-behavior-cases) and [sample project](fixtures/compute-v1/) |
 | How did the same Qwen3 4B build perform on two machines? | [Windows and Mac comparison](reports/qwen3-4b-2026-12-24.md) and [18 attempts](results/qwen3-4b-2026-12-24.jsonl) |
 | Which local builds merit another trial? | [Five-model Windows and Mac screen](reports/five-models-2026-12-28.md) and [sanitized records](results/five-models-2026-12-28.jsonl) |

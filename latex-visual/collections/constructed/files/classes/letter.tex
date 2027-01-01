@@ -1,0 +1,30 @@
+% Constructs: letter class, \signature, \address, \opening, \closing, \cc, \encl, \ps,
+% two letters in one file, itemize inside a letter.
+\documentclass[11pt]{letter}
+\signature{Dr.\ Yara Haddad\\Associate Professor}
+\address{Department of Chemistry\\12 College Road\\Leeds LS2 9JT}
+\begin{document}
+\begin{letter}{Professor D.~Osei\\Editor-in-Chief\\Journal of Catalysis Letters}
+\opening{Dear Professor Osei,}
+We are pleased to submit our manuscript, ``Ligand effects in nickel-catalysed C--O
+activation,'' for consideration as a full article.
+
+The work makes three contributions:
+\begin{itemize}
+  \item a mechanistic model supported by \textsuperscript{13}C kinetic isotope effects;
+  \item a ligand that halves catalyst loading;
+  \item a scope of 34 substrates, including four drug intermediates.
+\end{itemize}
+
+The manuscript is not under consideration elsewhere and all authors approve its submission.
+\closing{Yours sincerely,}
+\cc{Dr.\ P.~Lind}
+\encl{Manuscript; supporting information}
+\ps{P.S. The crystallographic data have been deposited.}
+\end{letter}
+\begin{letter}{Research Office\\Internal mail}
+\opening{Dear colleagues,}
+For your records: the submission above was made on 4~December.
+\closing{With thanks,}
+\end{letter}
+\end{document}

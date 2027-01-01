@@ -1,0 +1,67 @@
+% Constructs: grant proposal: numbered aims with enumitem and refs, tabularx work plan,
+% TikZ-based Gantt chart, budget table with totals, \newcommand for project name,
+% mdframed summary box, footnotes.
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{tabularx,booktabs,tikz,mdframed,enumitem,hyperref}
+\newcommand{\proj}{\textsc{ReefWatch}}
+\newlist{objectives}{enumerate}{1}
+\setlist[objectives]{label=O\arabic*.,ref=O\arabic*,leftmargin=*}
+\begin{document}
+\begin{center}
+{\Large\bfseries \proj: Acoustic Monitoring of Reef Recovery}\\[1ex]
+Principal investigator: Dr.\ Keoni Palakiko\quad Duration: 36 months
+\end{center}
+\begin{mdframed}[backgroundcolor=gray!10]
+\textbf{Summary.} Healthy reefs are loud. We will test whether soundscape indices track the
+recovery of 18 restored reef plots better than annual diver surveys.
+\end{mdframed}
+\section{State of the art}
+Acoustic indices have been proposed as proxies for biodiversity, with mixed results. Most
+studies are short and lack paired visual censuses.\footnote{A scoping search found four
+studies longer than one year.}
+\section{Objectives}
+\begin{objectives}
+\item\label{o:data} Record 18 plots continuously for two years.
+\item\label{o:model} Relate acoustic indices to fish census data.
+\item\label{o:tool} Release an open analysis tool.
+\end{objectives}
+Objective~\ref{o:model} depends on the data from~\ref{o:data}.
+\section{Work plan}
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+WP & Months & Activities\\ \midrule
+1 & 1--6 & Permits, hydrophone calibration, baseline dives.\\
+2 & 4--30 & Deployment and quarterly maintenance.\\
+3 & 12--33 & Index computation, mixed-effects modelling, validation against censuses.\\
+4 & 24--36 & Software release, training workshop, reporting to reef managers.\\
+\bottomrule
+\end{tabularx}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=3.6mm,y=6mm]
+\foreach \m in {0,6,...,36} {\draw[gray!40] (\m,0) -- (\m,-4.5); \node[font=\footnotesize] at (\m,0.4) {\m};}
+\foreach \wp/\s/\e/\y in {WP1/0/6/1,WP2/4/30/2,WP3/12/33/3,WP4/24/36/4}
+  {\fill[blue!50] (\s,-\y) rectangle (\e,-\y+0.5); \node[left,font=\footnotesize] at (0,-\y+0.25) {\wp};}
+\end{tikzpicture}
+\caption{Timeline in months.}
+\end{figure}
+\section{Budget}
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Item (EUR) & Year 1 & Year 2 & Year 3 & Total\\ \midrule
+Personnel & 68\,000 & 70\,000 & 72\,000 & 210\,000\\
+Equipment & 41\,500 & 3\,000 & 0 & 44\,500\\
+Boat time & 12\,000 & 12\,000 & 6\,000 & 30\,000\\
+\cmidrule{2-5}
+\textbf{Total} & \textbf{121\,500} & \textbf{85\,000} & \textbf{78\,000} & \textbf{284\,500}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\section{Risks}
+\begin{description}[style=nextline]
+\item[Storm loss of recorders] Two spare units; staggered retrieval.
+\item[Fouling of hydrophones] Cleaning every three months.
+\end{description}
+\end{document}

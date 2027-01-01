@@ -1,0 +1,17 @@
+% Constructs: todonotes \todo (inline, colour, fancyline), \missingfigure, \listoftodos,
+% comments from two authors via custom macros.
+\documentclass{article}
+\usepackage[colorinlistoftodos]{todonotes}
+\newcommand{\dana}[1]{\todo[color=orange!40,size=\footnotesize]{Dana: #1}}
+\newcommand{\omar}[2][]{\todo[color=green!30,#1]{Omar: #2}}
+\begin{document}
+\listoftodos
+\section{Draft discussion}
+Our effect is smaller than the original report.\todo{Say by how much.} The difference may
+reflect the older sample.\dana{We should not speculate without the subgroup analysis.}
+\omar[inline]{I ran it last night; the age interaction is not significant.}
+A further possibility is practice.\todo[noline]{Cite the practice-effect meta-analysis.}
+\missingfigure{Forest plot of the three sites}
+We therefore recommend\todo[inline,color=red!25]{REWRITE this paragraph before Friday.}
+replication in a preregistered design.
+\end{document}

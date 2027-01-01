@@ -1,0 +1,25 @@
+% Constructs: beamerposter on beamer, columns, blocks, one large frame.
+\documentclass[final]{beamer}
+\usepackage[orientation=landscape,size=a1,scale=1.2]{beamerposter}
+\usepackage{booktabs}
+\title{A Benchmark for Table Extraction from Scanned Reports}
+\author{Y. Chen, M. Rossi}
+\institute{Document Analysis Group}
+\begin{document}
+\begin{frame}[t]
+\begin{block}{}\centering{\Huge \inserttitle}\\[1ex]\insertauthor\ --- \insertinstitute\end{block}
+\begin{columns}[t]
+\begin{column}{0.32\textwidth}
+\begin{block}{Motivation}Archived reports hold decades of measurements locked in images.\end{block}
+\end{column}
+\begin{column}{0.32\textwidth}
+\begin{block}{Data}1\,200 pages, 3\,400 tables, double annotated.\end{block}
+\end{column}
+\begin{column}{0.32\textwidth}
+\begin{block}{Scores}
+\begin{tabular}{lr}\toprule System & F1\\ \midrule Rules & 0.52\\ Detector & 0.81\\ \bottomrule\end{tabular}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+\end{document}

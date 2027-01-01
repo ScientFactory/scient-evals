@@ -1,0 +1,11 @@
+% Constructs: plain BibTeX with \cite, \cite[note], \nocite{*}, \bibliographystyle{alpha}.
+\documentclass{article}
+\begin{document}
+\section{Introduction}
+The transformer~\cite{vaswani2017} is now used far outside language. Its evaluation raises
+familiar statistical questions~\cite[Chapter~7]{gelman2013}, and small test sets are as
+misleading as small samples~\cite{button2013,smith2019}.
+\nocite{*}
+\bibliographystyle{alpha}
+\bibliography{library}
+\end{document}

@@ -1,0 +1,50 @@
+% Constructs: problem set with solutions: custom problem/solution environments with a
+% toggle, \newcounter, points, enumerate parts with (a), align*, matrices, cases.
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,enumitem,comment,xcolor}
+\usepackage[margin=2.5cm]{geometry}
+\newtheoremstyle{prob}{10pt}{4pt}{}{}{\bfseries}{.}{ }{\thmname{#1} \thmnumber{#2}\thmnote{ (#3)}}
+\theoremstyle{prob}
+\newtheorem{problem}{Problem}
+\newenvironment{solution}{\par\color{blue!60!black}\textit{Solution.}\ }{\hfill$\blacksquare$\par}
+\begin{document}
+\begin{center}\textbf{Linear Algebra II --- Problem Set 4}\\ Due Friday, 18 December\end{center}
+\begin{problem}[5 points]
+Let $A=\begin{pmatrix}2&1\\1&2\end{pmatrix}$. Find its eigenvalues and an orthonormal
+eigenbasis.
+\end{problem}
+\begin{solution}
+$\det(A-\lambda I)=(2-\lambda)^2-1=0$ gives $\lambda\in\{1,3\}$, with eigenvectors
+$\tfrac{1}{\sqrt2}(1,-1)^{\mathsf T}$ and $\tfrac{1}{\sqrt2}(1,1)^{\mathsf T}$.
+\end{solution}
+\begin{problem}[10 points]
+\begin{enumerate}[label=(\alph*)]
+\item Show that a symmetric real matrix has real eigenvalues.
+\item Show that eigenvectors for distinct eigenvalues are orthogonal.
+\end{enumerate}
+\end{problem}
+\begin{solution}
+\begin{enumerate}[label=(\alph*)]
+\item If $Av=\lambda v$ with $v\ne0$ then
+\begin{align*}
+\lambda\,\bar v^{\mathsf T}v &= \bar v^{\mathsf T}Av = (A\bar v)^{\mathsf T}v
+ = \bar\lambda\,\bar v^{\mathsf T}v,
+\end{align*}
+so $\lambda=\bar\lambda$.
+\item $\lambda\langle v,w\rangle=\langle Av,w\rangle=\langle v,Aw\rangle=\mu\langle v,w\rangle$.
+\end{enumerate}
+\end{solution}
+\begin{problem}[10 points]
+For which $t$ is $B_t=\begin{bmatrix}1&t\\t&4\end{bmatrix}$ positive definite?
+\end{problem}
+\begin{solution}
+Sylvester's criterion needs $4-t^2>0$, so
+\[
+B_t \text{ is } \begin{cases}\text{positive definite}&|t|<2,\\ \text{semidefinite}&|t|=2,\\
+\text{indefinite}&|t|>2.\end{cases}
+\]
+\end{solution}
+\begin{problem}[Bonus]
+Give a $3\times3$ matrix with a single eigenvalue that is not diagonalisable.
+\end{problem}
+\end{document}

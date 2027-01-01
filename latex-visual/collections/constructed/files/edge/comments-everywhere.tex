@@ -1,0 +1,53 @@
+% Constructs: comments at end of table rows, inside arguments, between list items, inside
+% captions, titles, maths, optional arguments and before \begin{document}.
+\documentclass{article} % class comment
+\usepackage{amsmath,% comment inside a package list
+  booktabs,graphicx}
+\title{Sleep and Memory% comment in the title
+  \ in Older Adults} % trailing
+\author{A. Person% \and B. Removed
+}
+% \date{2019}
+\begin{document}
+\maketitle
+\section{Results% old: Findings
+} % section comment
+Recall improved% we should double-check this number
+ by 8\% after sleep. A literal percent \% is not a comment, but this is. % hidden \textbf{x}
+\textbf{Bold% inside
+text} and \emph{%
+emphasis starting after a comment%
+}.
+\begin{itemize} % begin comment
+  % comment before first item
+  \item one % after item
+  % comment between items
+  % second line of it
+  \item two
+\end{itemize} % end comment
+\begin{align} % maths comment
+  a &= b % first row
+  \\ % after break
+  % a whole commented row: e &= f \\
+  c &= d % last row
+\end{align}
+\begin{table}[h] % placement comment
+\centering
+\begin{tabular}{l% column one
+  r}
+\toprule % top
+Group & Recall \\ % header row
+\midrule
+Sleep & 31 \\ % n = 20
+% Nap & 28 \\
+Wake & 23 \\% no space before
+\bottomrule
+\end{tabular}
+\caption{Words recalled.% TODO add s.d.
+  Higher is better.}% caption comment
+\end{table}
+\footnote{A footnote% with a comment
+  that continues.}
+\includegraphics[width=2cm,% half size
+  angle=0]{../figures/img/rings.png}
+\end{document} % trailing comment

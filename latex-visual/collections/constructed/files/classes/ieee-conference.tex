@@ -1,0 +1,87 @@
+% Constructs: IEEEtran conference, \IEEEauthorblockN/A, \and, abstract, IEEEkeywords,
+% \IEEEPARstart, two columns, equation, table with \caption on top, algorithmic, \cite ranges.
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,graphicx,cite,booktabs,algorithm,algpseudocode}
+\begin{document}
+\title{Adaptive Duty Cycling for Battery-Free Sensor Nodes\\ under Intermittent Harvesting}
+\author{\IEEEauthorblockN{Priya Raman}
+\IEEEauthorblockA{\textit{Dept. of Electrical Engineering}\\
+\textit{Institute of Embedded Systems}\\
+Pune, India\\
+praman@example.edu}
+\and
+\IEEEauthorblockN{Lukas Berger}
+\IEEEauthorblockA{\textit{Chair of Cyber-Physical Systems}\\
+\textit{Technical University}\\
+Graz, Austria\\
+lberger@example.edu}}
+\maketitle
+\begin{abstract}
+Battery-free nodes must trade sensing rate against the risk of power failure. We propose a
+controller that adapts the duty cycle from a short history of harvested energy and show that
+it reduces missed samples by 31\% on recorded indoor light traces.
+\end{abstract}
+\begin{IEEEkeywords}
+energy harvesting, intermittent computing, duty cycling, wireless sensors
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{E}{nergy} harvesting removes the battery but not the energy budget. A node that
+samples too eagerly browns out; a timid node wastes harvested energy once its capacitor is
+full~\cite{lucia2017,hester2017,colin2018}.
+
+\section{System Model}
+The capacitor voltage evolves as
+\begin{equation}
+  C V_k \dot{V}_k = P_{\mathrm{h}}(k) - d_k P_{\mathrm{a}} - (1-d_k)P_{\mathrm{s}},
+  \label{eq:cap}
+\end{equation}
+where $d_k\in[0,1]$ is the duty cycle. We require $V_k \ge V_{\min}$ for all $k$.
+
+\section{Controller}
+Algorithm~\ref{alg:duty} uses an exponentially weighted estimate of harvested power.
+\begin{algorithm}
+\caption{Adaptive duty cycle}\label{alg:duty}
+\begin{algorithmic}[1]
+\State $\hat{P} \gets 0$
+\For{each period $k$}
+  \State $\hat{P} \gets \alpha P_{\mathrm{h}}(k) + (1-\alpha)\hat{P}$
+  \If{$V_k < V_{\min} + \delta$}
+    \State $d_k \gets d_{\min}$
+  \Else
+    \State $d_k \gets \mathrm{clip}\bigl((\hat{P}-P_{\mathrm{s}})/(P_{\mathrm{a}}-P_{\mathrm{s}})\bigr)$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{Evaluation}
+We replayed 40 hours of indoor light traces. Table~\ref{tab:res} compares policies.
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.3}
+\caption{Missed samples and failures over 40\,h}
+\label{tab:res}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Policy & Missed (\%) & Failures \\
+\midrule
+Fixed 10\%   & 22.4 & 3  \\
+Fixed 25\%   & 18.9 & 41 \\
+Adaptive     & 13.0 & 2  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+Short histories suffice: estimators longer than ten periods did not help under~\eqref{eq:cap}.
+
+\begin{thebibliography}{1}
+\bibitem{lucia2017} B.~Lucia \emph{et al.}, ``Intermittent computing: Challenges and
+opportunities,'' in \emph{Proc. SNAPL}, 2017.
+\bibitem{hester2017} J.~Hester and J.~Sorber, ``The future of sensing is batteryless,'' in
+\emph{Proc. SenSys}, 2017.
+\bibitem{colin2018} A.~Colin \emph{et al.}, ``A reconfigurable energy storage architecture,''
+in \emph{Proc. ASPLOS}, 2018.
+\end{thebibliography}
+\end{document}

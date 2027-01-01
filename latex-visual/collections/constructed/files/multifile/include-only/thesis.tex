@@ -1,0 +1,16 @@
+% Constructs: report with \include chapters and \includeonly, front matter, cross-chapter
+% references, \appendix include.
+\documentclass{report}
+\usepackage{amsmath,hyperref}
+\includeonly{chapters/intro,chapters/method,chapters/appendix}
+\begin{document}
+\title{Numerical Homogenisation of Porous Media}
+\author{D. Ivanov}
+\maketitle
+\tableofcontents
+\include{chapters/intro}
+\include{chapters/method}
+\include{chapters/results}
+\appendix
+\include{chapters/appendix}
+\end{document}

@@ -1,0 +1,90 @@
+% Constructs: equation, equation*, align, align*, gather, gather*, multline, alignat, flalign,
+% split, aligned, gathered, cases, eqnarray, displaymath, \[ \], $$ $$, \tag, \nonumber,
+% \notag, \intertext, \label and \eqref.
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\begin{document}
+\section{Single equations}
+The energy of a relativistic particle is
+\begin{equation}\label{eq:energy}
+E^2 = (pc)^2 + (mc^2)^2,
+\end{equation}
+and in natural units simply
+\begin{equation*}
+E^2 = p^2 + m^2 .
+\end{equation*}
+Older sources write it with dollars, $$ E = \gamma m c^2, $$ or with the
+\begin{displaymath}
+\gamma = (1-v^2/c^2)^{-1/2}
+\end{displaymath}
+environment, or with brackets \[ p = \gamma m v. \]
+
+\section{Aligned families}
+Maxwell's equations read
+\begin{align}
+\nabla\cdot\mathbf{E} &= \rho/\varepsilon_0, \label{eq:gauss}\\
+\nabla\cdot\mathbf{B} &= 0, \nonumber\\
+\nabla\times\mathbf{E} &= -\partial_t \mathbf{B}, \label{eq:faraday}\\
+\intertext{and, including the displacement current,}
+\nabla\times\mathbf{B} &= \mu_0\mathbf{J} + \mu_0\varepsilon_0\partial_t\mathbf{E}.
+  \tag{AM}\label{eq:ampere}
+\end{align}
+Without numbers:
+\begin{align*}
+\sin(a+b) &= \sin a\cos b + \cos a\sin b, & \cos(a+b) &= \cos a\cos b - \sin a\sin b,\\
+\sin 2a &= 2\sin a\cos a, & \cos 2a &= 1-2\sin^2 a.
+\end{align*}
+Gathered identities:
+\begin{gather}
+\sum_{k=1}^n k = \frac{n(n+1)}{2},\\
+\sum_{k=1}^n k^2 = \frac{n(n+1)(2n+1)}{6}. \notag
+\end{gather}
+\begin{gather*}
+e^{i\pi}+1=0
+\end{gather*}
+A long expression:
+\begin{multline}\label{eq:long}
+(a+b+c+d)^2 = a^2+b^2+c^2+d^2 + 2ab + 2ac + 2ad \\
+  + 2bc + 2bd + 2cd .
+\end{multline}
+Several alignment points:
+\begin{alignat}{2}
+x &= y_1 + y_2 &\qquad& \text{by definition},\\
+x' &= y_1' &&\text{since $y_2$ is constant.}
+\end{alignat}
+Flush to the margins:
+\begin{flalign*}
+& \text{(Stokes)} & \oint_{\partial S}\mathbf{F}\cdot d\mathbf{l} &= \int_S (\nabla\times\mathbf{F})\cdot d\mathbf{S} &&
+\end{flalign*}
+One number for a split derivation:
+\begin{equation}
+\begin{split}
+\mathrm{Var}(X+Y) &= \mathrm{E}[(X+Y)^2] - (\mathrm{E}[X+Y])^2 \\
+  &= \mathrm{Var}X + \mathrm{Var}Y + 2\,\mathrm{Cov}(X,Y).
+\end{split}
+\end{equation}
+Inside another display:
+\begin{equation}
+\left.\begin{aligned}
+\dot x &= v\\ \dot v &= -\omega^2 x
+\end{aligned}\right\}\quad\text{harmonic oscillator}
+\end{equation}
+\[
+\begin{gathered}
+f(x) = x^2\\ g(x) = 2x
+\end{gathered}
+\qquad
+|x| = \begin{cases} x & x\ge 0,\\ -x & \text{otherwise.}\end{cases}
+\]
+The old array style survives in many theses:
+\begin{eqnarray}
+a & = & b + c \\
+d & = & e \nonumber\\
+  & \le & f
+\end{eqnarray}
+\begin{eqnarray*}
+x & > & 0
+\end{eqnarray*}
+We return to \eqref{eq:energy}, \eqref{eq:gauss}--\eqref{eq:faraday}, \eqref{eq:ampere} and
+\eqref{eq:long}.
+\end{document}

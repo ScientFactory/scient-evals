@@ -1,0 +1,30 @@
+% Constructs: babel [french], fontspec (XeTeX), language-specific punctuation and quotes,
+% abstract with translated heading, maths, table, itemize.
+\documentclass{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage[french]{babel}
+\usepackage{amsmath,booktabs,siunitx}
+\title{Étude de la fréquentation des bibliothèques}
+\author{A. Researcher}
+\begin{document}
+\maketitle
+\begin{abstract}
+Nous avons suivi la fréquentation de six bibliothèques municipales pendant un an. Les résultats montrent que les horaires élargis attirent surtout des étudiants ; les retraités, eux, viennent le matin.
+\end{abstract}
+\section{Méthode}
+Chaque entrée a été comptée automatiquement, puis corrigée à la main un jour par semaine : l'écart moyen reste inférieur à \SI{3}{\percent}.
+\begin{equation}
+\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i \label{eq:mean}
+\end{equation}
+\section{Résultats}
+La fréquentation a augmenté de 12~\% après la réouverture. « On y travaille mieux qu'à la maison », nous dit une lectrice.
+\begin{itemize}
+\item $n = 40$
+\item $p < 0{,}05$
+\end{itemize}
+\begin{table}[h]\centering
+\begin{tabular}{lrr}\toprule & A & B\\ \midrule $n$ & 20 & 20\\ $\bar x$ & 3,4 & 5,1\\ \bottomrule\end{tabular}
+\caption{(\ref{eq:mean})}
+\end{table}
+\end{document}

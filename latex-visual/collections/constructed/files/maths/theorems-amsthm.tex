@@ -1,0 +1,66 @@
+% Constructs: amsthm styles plain/definition/remark, shared and per-section counters,
+% theorem with optional note, proof with custom heading, \qedhere in list and display,
+% \newtheoremstyle, restated theorem by \ref.
+\documentclass{article}
+\usepackage{amsmath,amsthm,amssymb,hyperref}
+\newtheoremstyle{claimstyle}{6pt}{6pt}{\itshape}{}{\scshape}{.}{.5em}{}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}{Example}[section]
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem*{note}{Note}
+\theoremstyle{claimstyle}
+\newtheorem{claim}{Claim}
+\begin{document}
+\section{Primes}
+\begin{definition}[Prime]\label{def:prime}
+An integer $p>1$ is \emph{prime} if its only positive divisors are $1$ and $p$.
+\end{definition}
+\begin{lemma}\label{lem:div}
+Every integer $n>1$ has a prime divisor.
+\end{lemma}
+\begin{proof}
+Take the smallest divisor $d>1$ of $n$. Any divisor of $d$ divides $n$, so $d$ is prime.
+\end{proof}
+\begin{theorem}[Euclid]\label{thm:euclid}
+There are infinitely many primes.
+\end{theorem}
+\begin{proof}[Proof of Theorem~\ref{thm:euclid}]
+Suppose $p_1,\dots,p_k$ are all of them and set $N=p_1\cdots p_k+1$.
+\begin{claim}
+No $p_i$ divides $N$.
+\end{claim}
+Indeed $N\equiv 1 \pmod{p_i}$. But Lemma~\ref{lem:div} gives a prime divisor of $N$,
+a contradiction.
+\end{proof}
+\begin{corollary}
+The $n$th prime satisfies
+\begin{equation*}
+p_n \le 2^{2^{n-1}}. \qedhere
+\end{equation*}
+\end{corollary}
+\begin{remark}
+The bound is very weak; see the prime number theorem.
+\end{remark}
+\begin{note}
+The argument does not say that $N$ itself is prime.
+\end{note}
+\section{Open questions}
+\begin{example}
+The pairs $(3,5)$, $(5,7)$ and $(11,13)$ are twin primes.
+\end{example}
+\begin{conjecture}
+There are infinitely many twin primes.
+\end{conjecture}
+\begin{proof}[Heuristic]
+\begin{itemize}
+\item The density of primes near $x$ is $1/\log x$.
+\item Correcting for correlation gives $2C_2 x/\log^2 x$ pairs. \qedhere
+\end{itemize}
+\end{proof}
+\end{document}

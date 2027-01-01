@@ -1,0 +1,37 @@
+% Constructs: geometry, fancyhdr header/footer, titlesec \titleformat and \titlespacing,
+% \appendix, \tableofcontents, \listoffigures, \listoftables, \thispagestyle,
+% \addcontentsline, \paragraph/\subparagraph.
+\documentclass{article}
+\usepackage[top=3cm,bottom=3cm,left=2.2cm,right=2.2cm,headheight=15pt]{geometry}
+\usepackage{fancyhdr,titlesec,graphicx,booktabs,xcolor}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\leftmark}
+\fancyhead[R]{Site report}
+\fancyfoot[C]{\thepage}
+\titleformat{\section}{\Large\bfseries\color{teal}}{\thesection.}{0.6em}{}[\titlerule]
+\titlespacing*{\section}{0pt}{2ex plus .5ex}{1ex}
+\begin{document}
+\thispagestyle{empty}
+\begin{center}\Large\textbf{Geotechnical Site Report}\end{center}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\section{Site description}
+\paragraph{Location.} The plot lies on the eastern bank of the river.
+\subparagraph{Access.} From the north road only.
+\begin{figure}[h]\centering\includegraphics[width=.4\linewidth]{../figures/img/gradient.png}
+\caption{Contour map.}\end{figure}
+\section{Ground conditions}
+\begin{table}[h]\centering
+\caption{Borehole summary.}
+\begin{tabular}{ccl}\toprule Hole & Depth (m) & Stratum\\ \midrule BH1 & 4.5 & soft clay\\ BH2 & 6.0 & gravel\\ \bottomrule\end{tabular}
+\end{table}
+\section*{Limitations}
+\addcontentsline{toc}{section}{Limitations}
+Only two boreholes were drilled.
+\appendix
+\section{Laboratory sheets}
+Moisture contents were determined by oven drying.
+\end{document}

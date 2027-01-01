@@ -1,0 +1,28 @@
+% Constructs: XeTeX + polyglossia Arabic main language RTL, English inserts, maths, list.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{polyglossia}
+\setdefaultlanguage{arabic}
+\setotherlanguage{english}
+\newfontfamily\arabicfont[Script=Arabic]{Times New Roman}
+\newfontfamily\englishfont{Times New Roman}
+\title{دراسة حول جودة النوم لدى الطلاب}
+\author{ليلى حداد}
+\date{\LR{2026}}
+\begin{document}
+\maketitle
+\section{مقدمة}
+يؤثر النوم على الذاكرة والانتباه. قمنا بقياس مدة النوم لدى مئة طالب خلال أسبوعين
+باستخدام \textenglish{actigraphy}.
+\section{النتائج}
+بلغ المتوسط $\bar{x}=6.4$ ساعة، وكانت العلاقة مع الدرجات موجبة:
+\begin{equation}
+y = \beta_0 + \beta_1 x + \varepsilon .
+\end{equation}
+\begin{itemize}
+\item العينة صغيرة.
+\item القياس غير مباشر.
+\end{itemize}
+\end{document}

@@ -1,0 +1,13 @@
+% Constructs: unusual but legal source layout: several commands per line, environments opened mid-line, arguments split across lines, \begin with spaces, one-line table.
+\documentclass{article}
+\usepackage{amsmath,graphicx,booktabs}
+\begin{document}
+\section
+  {Layout}
+Text \begin{itemize} \item inline start \item second \end{itemize} and on.
+\textbf
+{split argument} \emph {space before brace}.
+\begin {center} spaced begin \end {center}
+\begin{tabular}{cc}1&2\\3&4\end{tabular}\quad$$x=1$$\[y=2\]
+\par\noindent A\\[2mm] B\\* C
+\end{document}

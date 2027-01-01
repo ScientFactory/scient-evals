@@ -1,0 +1,21 @@
+% Constructs: siunitx v3 \qty, \unit, \num, \ang, \qtyrange, \qtylist, \numrange, and the
+% v2 aliases \SI and \si; per-mode, uncertainty, exponents, units in maths and captions.
+\documentclass{article}
+\usepackage{siunitx}
+\sisetup{per-mode=symbol,range-phrase=--}
+\DeclareSIUnit\molar{M}
+\DeclareSIUnit\sample{Sa}
+\begin{document}
+\section{Recording parameters}
+Slices of \qty{300}{\micro\metre} were perfused at \qty{2}{\milli\litre\per\minute} with
+solution held at \qty{32.0(5)}{\celsius} and bubbled with \qty{95}{\percent} oxygen. Pipettes
+had resistances of \qtyrange{3}{6}{\mega\ohm}. Signals were filtered at \SI{3}{\kilo\hertz}
+and digitised at \SI{20}{\kilo\sample\per\second}. We added \qty{10}{\micro\molar} of the
+blocker. Steps of \qtylist{-100;-50;50}{\pico\ampere} were injected.
+The electrode entered at \ang{32} (that is \ang{32;15;0} from vertical). Cell counts were
+\num{1.2e6} in \numrange{3}{5} wells, a ratio of \num{0.00451(12)}. The unit
+\si{\joule\per\mole\per\kelvin} equals \unit{\kilogram\metre\squared\per\second\squared\per\mole\per\kelvin}.
+\begin{equation}
+  I = g\,(V - E), \quad g = \qty{4.5}{\nano\siemens}, \; E = \qty{-90}{\milli\volt}.
+\end{equation}
+\end{document}

@@ -1,0 +1,409 @@
+{
+ "runs": [
+  {
+   "label": "main",
+   "commit": "8cbe24cbe44d3af86aaab282de0645b357eefd05",
+   "modified": null,
+   "engine": "tiptap",
+   "collection": "papers-1000",
+   "documents": 1000,
+   "words": 4,
+   "formulas": 4,
+   "unicode": false,
+   "node": "v24.19.0",
+   "date": "2027-01-01"
+  },
+  {
+   "label": "scientex",
+   "commit": "ae5608fa051b95bbffbbce5bc4cd17f13196ed2c",
+   "modified": null,
+   "engine": "scientex",
+   "collection": "papers-1000",
+   "documents": 1000,
+   "words": 4,
+   "formulas": 4,
+   "unicode": false,
+   "node": "v24.19.0",
+   "date": "2027-01-01"
+  }
+ ],
+ "compared": 1000,
+ "failed": [
+  [],
+  []
+ ],
+ "notUnchanged": [
+  [],
+  []
+ ],
+ "withoutBoxes": [
+  72,
+  4
+ ],
+ "words": {
+  "all": {
+   "n": 3968,
+   "outcomes": [
+    {
+     "editable": 3097,
+     "boxed": 686,
+     "shown, not editable": 157,
+     "missing": 19,
+     "altered": 9
+    },
+    {
+     "editable": 3042,
+     "boxed": 851,
+     "missing": 66,
+     "unknown": 4,
+     "shown, not editable": 5
+    }
+   ],
+   "gained": 352,
+   "lost": 403
+  }
+ },
+ "formulas": {
+  "all": {
+   "n": 3895,
+   "outcomes": [
+    {
+     "editable": 2615,
+     "boxed": 784,
+     "shown, not editable": 372,
+     "altered": 119,
+     "missing": 5
+    },
+    {
+     "editable": 2786,
+     "boxed": 1049,
+     "shown, not editable": 43,
+     "unknown": 12,
+     "missing": 5
+    }
+   ],
+   "gained": 625,
+   "lost": 453
+  }
+ },
+ "objects": {
+  "heading": {
+   "n": 15808,
+   "outcomes": [
+    {
+     "shown": 14372,
+     "boxed": 1371,
+     "missing": 65
+    },
+    {
+     "shown": 15270,
+     "boxed": 454,
+     "missing": 65,
+     "unknown": 19
+    }
+   ],
+   "gained": 1132,
+   "lost": 234
+  },
+  "display math": {
+   "n": 24860,
+   "outcomes": [
+    {
+     "shown": 21480,
+     "boxed": 2937,
+     "missing": 443
+    },
+    {
+     "boxed": 8436,
+     "shown": 15942,
+     "unknown": 39,
+     "missing": 443
+    }
+   ],
+   "gained": 581,
+   "lost": 6113
+  },
+  "figure": {
+   "n": 5412,
+   "outcomes": [
+    {
+     "boxed": 3076,
+     "shown": 2320,
+     "missing": 16
+    },
+    {
+     "boxed": 3867,
+     "shown": 1512,
+     "unknown": 17,
+     "missing": 16
+    }
+   ],
+   "gained": 432,
+   "lost": 1239
+  },
+  "table": {
+   "n": 1696,
+   "outcomes": [
+    {
+     "shown": 1160,
+     "boxed": 526,
+     "missing": 10
+    },
+    {
+     "shown": 1531,
+     "boxed": 155,
+     "missing": 10
+    }
+   ],
+   "gained": 431,
+   "lost": 60
+  },
+  "bibliography (.bib)": {
+   "n": 583,
+   "outcomes": [
+    {
+     "shown": 530,
+     "boxed": 53
+    },
+    {
+     "shown": 492,
+     "boxed": 78,
+     "unknown": 13
+    }
+   ],
+   "gained": 1,
+   "lost": 30
+  },
+  "prose paragraph": {
+   "n": 34171,
+   "outcomes": [
+    {
+     "shown": 29386,
+     "boxed": 4669,
+     "missing": 116
+    },
+    {
+     "shown": 30590,
+     "boxed": 3431,
+     "unknown": 34,
+     "missing": 116
+    }
+   ],
+   "gained": 3328,
+   "lost": 2123
+  },
+  "abstract": {
+   "n": 736,
+   "outcomes": [
+    {
+     "shown": 643,
+     "boxed": 93
+    },
+    {
+     "shown": 682,
+     "boxed": 52,
+     "unknown": 2
+    }
+   ],
+   "gained": 81,
+   "lost": 42
+  },
+  "bibliography (manual)": {
+   "n": 389,
+   "outcomes": [
+    {
+     "boxed": 120,
+     "shown": 265,
+     "missing": 4
+    },
+    {
+     "boxed": 277,
+     "shown": 107,
+     "missing": 4,
+     "unknown": 1
+    }
+   ],
+   "gained": 2,
+   "lost": 159
+  },
+  "other environment": {
+   "n": 1787,
+   "outcomes": [
+    {
+     "boxed": 842,
+     "shown": 944,
+     "missing": 1
+    },
+    {
+     "boxed": 1444,
+     "shown": 335,
+     "unknown": 7,
+     "missing": 1
+    }
+   ],
+   "gained": 39,
+   "lost": 642
+  },
+  "tikz": {
+   "n": 5,
+   "outcomes": [
+    {
+     "boxed": 1,
+     "shown": 4
+    },
+    {
+     "boxed": 1,
+     "shown": 4
+    }
+   ],
+   "gained": 0,
+   "lost": 0
+  },
+  "list": {
+   "n": 1687,
+   "outcomes": [
+    {
+     "boxed": 252,
+     "shown": 1430,
+     "missing": 5
+    },
+    {
+     "shown": 1248,
+     "boxed": 430,
+     "missing": 5,
+     "unknown": 4
+    }
+   ],
+   "gained": 78,
+   "lost": 260
+  },
+  "theorem-like": {
+   "n": 4809,
+   "outcomes": [
+    {
+     "boxed": 956,
+     "shown": 3749,
+     "missing": 104
+    },
+    {
+     "boxed": 2281,
+     "shown": 2424,
+     "missing": 104
+    }
+   ],
+   "gained": 329,
+   "lost": 1654
+  },
+  "proof": {
+   "n": 2047,
+   "outcomes": [
+    {
+     "boxed": 561,
+     "shown": 1486
+    },
+    {
+     "shown": 1282,
+     "boxed": 765
+    }
+   ],
+   "gained": 281,
+   "lost": 485
+  },
+  "algorithm": {
+   "n": 162,
+   "outcomes": [
+    {
+     "shown": 93,
+     "boxed": 69
+    },
+    {
+     "boxed": 123,
+     "shown": 39
+    }
+   ],
+   "gained": 8,
+   "lost": 62
+  },
+  "minipage": {
+   "n": 35,
+   "outcomes": [
+    {
+     "shown": 25,
+     "boxed": 10
+    },
+    {
+     "unknown": 14,
+     "boxed": 12,
+     "shown": 9
+    }
+   ],
+   "gained": 0,
+   "lost": 2
+  },
+  "code": {
+   "n": 125,
+   "outcomes": [
+    {
+     "boxed": 38,
+     "shown": 80,
+     "missing": 7
+    },
+    {
+     "boxed": 37,
+     "shown": 81,
+     "missing": 7
+    }
+   ],
+   "gained": 12,
+   "lost": 11
+  },
+  "columns": {
+   "n": 7,
+   "outcomes": [
+    {
+     "shown": 7
+    },
+    {
+     "boxed": 1,
+     "shown": 6
+    }
+   ],
+   "gained": 0,
+   "lost": 1
+  },
+  "color box": {
+   "n": 13,
+   "outcomes": [
+    {
+     "boxed": 11,
+     "shown": 2
+    },
+    {
+     "boxed": 8,
+     "shown": 5
+    }
+   ],
+   "gained": 3,
+   "lost": 0
+  }
+ },
+ "titles": {
+  "all": {
+   "n": 1000,
+   "outcomes": [
+    {
+     "shown": 774,
+     "none": 191,
+     "boxed": 35
+    },
+    {
+     "boxed": 754,
+     "shown": 96,
+     "none": 150
+    }
+   ],
+   "gained": 0,
+   "lost": 678
+  }
+ }
+}

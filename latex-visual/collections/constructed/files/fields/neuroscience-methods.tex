@@ -1,0 +1,81 @@
+% Constructs: methods paper with subsections, siunitx units, chemical subscripts, equations
+% with cases, figure with subcaption panels, table of antibodies with \makecell, numbered
+% protocol steps, natbib author-year with .bib, todo-free.
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,siunitx,graphicx,subcaption,booktabs,makecell,enumitem}
+\usepackage[round]{natbib}
+\DeclareSIUnit\molar{M}
+\title{Chronic Two-Photon Imaging of Dendritic Spines through a Cranial Window: A Protocol}
+\author{H. Benali \and W. Zhang}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We describe a protocol for following identified spines in mouse cortex for eight weeks,
+including surgery, registration and quantification of turnover.
+\end{abstract}
+\section{Introduction}
+Spine turnover is a structural correlate of learning \citep{yang2009}. Following the same
+dendrite over weeks requires a stable window and careful registration \citep{holtmaat2009}.
+\section{Materials and methods}
+\subsection{Animals}
+All procedures were approved by the institutional committee. We used Thy1-GFP-M mice aged
+8--12 weeks, housed on a \qty{12}{\hour} light cycle.
+\subsection{Surgery}
+\begin{enumerate}[label=\arabic*.,itemsep=2pt]
+\item Induce anaesthesia with isoflurane (\qty{4}{\percent}) and maintain at
+  \qtyrange{1}{1.5}{\percent} in O\textsubscript{2}.
+\item Fix the head and keep body temperature at \qty{37}{\celsius}.
+\item Drill a \qty{3}{\milli\metre} craniotomy centred at
+  \numlist{-2.5;2.0} \unit{\milli\metre} from bregma.
+\item Place the coverslip and seal with cyanoacrylate.
+\item Allow at least \qty{14}{days} of recovery before imaging.
+\end{enumerate}
+\subsection{Imaging}
+Excitation was at \qty{920}{\nano\metre} with less than \qty{30}{\milli\watt} at the sample.
+Stacks had a step of \qty{0.75}{\micro\metre}. Solutions contained (in \unit{\milli\molar})
+125 NaCl, 2.5 KCl, 2 CaCl$_2$, 1 MgSO$_4$ and 26 NaHCO$_3$.
+\subsection{Quantification}
+The turnover ratio between sessions $t_1$ and $t_2$ is
+\begin{equation}
+\mathrm{TOR}(t_1,t_2) = \frac{N_{\text{gained}}+N_{\text{lost}}}{2N(t_1)+N_{\text{gained}}-N_{\text{lost}}},
+\end{equation}
+and each spine is classified as
+\begin{equation}
+c(s)=\begin{cases}
+\text{stable} & s \in S(t_1)\cap S(t_2),\\
+\text{lost} & s\in S(t_1)\setminus S(t_2),\\
+\text{gained} & s\in S(t_2)\setminus S(t_1).
+\end{cases}
+\end{equation}
+\begin{table}[h]
+\centering
+\caption{Antibodies used for post-hoc staining.}
+\begin{tabular}{llll}
+\toprule
+Target & Host & Dilution & \makecell{Supplier\\code}\\
+\midrule
+GFP & chicken & 1:1000 & AB-0142\\
+PSD-95 & mouse & 1:500 & AB-0975\\
+Iba1 & rabbit & 1:800 & AB-0313\\
+\bottomrule
+\end{tabular}
+\end{table}
+\section{Representative results}
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{../figures/img/noise.png}\caption{Day 0}\end{subfigure}\quad
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{../figures/img/rings.png}\caption{Day 28}\end{subfigure}
+\caption{The same field imaged four weeks apart (placeholder images).}\label{fig:field}
+\end{figure}
+Windows stayed clear in 17 of 21 animals. Turnover over four days was
+$\num{0.08}\pm\num{0.02}$ (mean $\pm$ s.e.m., $n=17$).
+\section{Troubleshooting}
+\begin{description}
+\item[Cloudy window] Usually regrowth of bone; check the craniotomy edge.
+\item[Motion artefact] Lighten anaesthesia less abruptly and re-tighten the head plate.
+\end{description}
+\bibliographystyle{plainnat}
+\bibliography{neuro}
+\end{document}

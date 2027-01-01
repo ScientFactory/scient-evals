@@ -10,6 +10,8 @@
 *.log
 *.jsonl
 !results/*.jsonl
+!latex-visual/collections/papers-1000/manifest/*.jsonl
+/latex-visual/collections/*/corpus/
 __pycache__/
 *.py[cod]
 .venv/

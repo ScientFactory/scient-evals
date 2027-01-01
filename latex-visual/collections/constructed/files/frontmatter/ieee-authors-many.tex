@@ -1,0 +1,30 @@
+% Constructs: IEEEtran conference with \IEEEauthorrefmark, \IEEEoverridecommandlockouts,
+% \thanks, five authors over three affiliations, IEEEkeywords.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite,amsmath}
+\begin{document}
+\title{Fault Localisation in Microservices from Partial Traces\thanks{Supported by an industrial grant.}}
+\author{\IEEEauthorblockN{Ivan Horvat\IEEEauthorrefmark{1}, Grace Liu\IEEEauthorrefmark{2},
+Tariq Aziz\IEEEauthorrefmark{1}, Marie Dubois\IEEEauthorrefmark{3} and Sven Olsen\IEEEauthorrefmark{2}}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}University of Zagreb, Croatia\\
+\IEEEauthorrefmark{2}Nordic Cloud Lab, Denmark\\
+\IEEEauthorrefmark{3}Inria, France\\
+Email: \{ivan.horvat, tariq.aziz\}@example.hr}}
+\maketitle
+\begin{abstract}
+Sampling discards most traces. We localise faulty services from the $1\%$ that remain.
+\end{abstract}
+\begin{IEEEkeywords}
+microservices, observability, root cause analysis
+\end{IEEEkeywords}
+\section{Introduction}
+A request may touch dozens of services, and any of them can slow it down.
+\section{Method}
+We rank services by the score
+\begin{equation}
+s_i = \frac{\hat{p}_i(\text{slow}) - \hat{p}_i(\text{fast})}{\sqrt{\hat{p}_i(1-\hat{p}_i)/n_i}} .
+\end{equation}
+\section{Results}
+The true culprit is in the top three in 81\% of injected faults.
+\end{document}

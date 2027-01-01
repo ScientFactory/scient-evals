@@ -1,0 +1,613 @@
+{
+ "seed": "latex-visual-benchmark-1000/v1",
+ "target": 1000,
+ "funnel": [
+  {
+   "rule": "papers in the snapshot",
+   "papers_left": 3148796
+  },
+  {
+   "rule": "licence recorded as CC BY 4.0, CC BY 3.0 or CC0 1.0",
+   "papers_left": 601730
+  },
+  {
+   "rule": "exactly one arXiv version",
+   "papers_left": 369279
+  },
+  {
+   "rule": "not metadata-only and not described as withdrawn",
+   "papers_left": 369223
+  },
+  {
+   "rule": "source package contains a .tex or .ltx file",
+   "papers_left": 315880
+  },
+  {
+   "rule": "package is at most 15,000,000 bytes",
+   "papers_left": 286851
+  },
+  {
+   "rule": "package has at most 400 files",
+   "papers_left": 286746
+  },
+  {
+   "rule": "paths are stored as UTF-8",
+   "papers_left": 286734
+  },
+  {
+   "rule": "first file starts within 3,000,000 raw bytes of its row group (download limit, unrelated to content)",
+   "papers_left": 38800
+  }
+ ],
+ "strata": [
+  {
+   "field": "astro-ph",
+   "era": "up-to-2017",
+   "eligible_population": 498,
+   "draw_pool": 71,
+   "quota": 17,
+   "accepted": 17,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "astro-ph",
+   "era": "2018-2022",
+   "eligible_population": 6625,
+   "draw_pool": 931,
+   "quota": 17,
+   "accepted": 17,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "astro-ph",
+   "era": "2023-2026",
+   "eligible_population": 17097,
+   "draw_pool": 2197,
+   "quota": 34,
+   "accepted": 34,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "cond-mat",
+   "era": "up-to-2017",
+   "eligible_population": 638,
+   "draw_pool": 78,
+   "quota": 15,
+   "accepted": 15,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "cond-mat",
+   "era": "2018-2022",
+   "eligible_population": 5863,
+   "draw_pool": 829,
+   "quota": 15,
+   "accepted": 15,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "cond-mat",
+   "era": "2023-2026",
+   "eligible_population": 12088,
+   "draw_pool": 1584,
+   "quota": 32,
+   "accepted": 32,
+   "rejected_after_download": 1
+  },
+  {
+   "field": "cs",
+   "era": "up-to-2017",
+   "eligible_population": 1444,
+   "draw_pool": 183,
+   "quota": 30,
+   "accepted": 30,
+   "rejected_after_download": 2
+  },
+  {
+   "field": "cs",
+   "era": "2018-2022",
+   "eligible_population": 26507,
+   "draw_pool": 3836,
+   "quota": 30,
+   "accepted": 30,
+   "rejected_after_download": 4
+  },
+  {
+   "field": "cs",
+   "era": "2023-2026",
+   "eligible_population": 89972,
+   "draw_pool": 11948,
+   "quota": 61,
+   "accepted": 61,
+   "rejected_after_download": 4
+  },
+  {
+   "field": "econ",
+   "era": "up-to-2017",
+   "eligible_population": 5,
+   "draw_pool": 0,
+   "quota": 0,
+   "accepted": 0,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "econ",
+   "era": "2018-2022",
+   "eligible_population": 403,
+   "draw_pool": 49,
+   "quota": 12,
+   "accepted": 12,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "econ",
+   "era": "2023-2026",
+   "eligible_population": 1317,
+   "draw_pool": 190,
+   "quota": 24,
+   "accepted": 24,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "eess",
+   "era": "up-to-2017",
+   "eligible_population": 40,
+   "draw_pool": 7,
+   "quota": 5,
+   "accepted": 5,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "eess",
+   "era": "2018-2022",
+   "eligible_population": 3437,
+   "draw_pool": 457,
+   "quota": 16,
+   "accepted": 16,
+   "rejected_after_download": 1
+  },
+  {
+   "field": "eess",
+   "era": "2023-2026",
+   "eligible_population": 7797,
+   "draw_pool": 1040,
+   "quota": 32,
+   "accepted": 32,
+   "rejected_after_download": 1
+  },
+  {
+   "field": "gr-qc",
+   "era": "up-to-2017",
+   "eligible_population": 119,
+   "draw_pool": 15,
+   "quota": 10,
+   "accepted": 10,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "gr-qc",
+   "era": "2018-2022",
+   "eligible_population": 1329,
+   "draw_pool": 177,
+   "quota": 10,
+   "accepted": 10,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "gr-qc",
+   "era": "2023-2026",
+   "eligible_population": 3166,
+   "draw_pool": 434,
+   "quota": 23,
+   "accepted": 23,
+   "rejected_after_download": 1
+  },
+  {
+   "field": "hep-ex",
+   "era": "up-to-2017",
+   "eligible_population": 222,
+   "draw_pool": 39,
+   "quota": 9,
+   "accepted": 9,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-ex",
+   "era": "2018-2022",
+   "eligible_population": 483,
+   "draw_pool": 65,
+   "quota": 9,
+   "accepted": 9,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-ex",
+   "era": "2023-2026",
+   "eligible_population": 1002,
+   "draw_pool": 145,
+   "quota": 18,
+   "accepted": 18,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-lat",
+   "era": "up-to-2017",
+   "eligible_population": 32,
+   "draw_pool": 4,
+   "quota": 3,
+   "accepted": 3,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-lat",
+   "era": "2018-2022",
+   "eligible_population": 305,
+   "draw_pool": 39,
+   "quota": 10,
+   "accepted": 10,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-lat",
+   "era": "2023-2026",
+   "eligible_population": 545,
+   "draw_pool": 89,
+   "quota": 20,
+   "accepted": 20,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-ph",
+   "era": "up-to-2017",
+   "eligible_population": 236,
+   "draw_pool": 31,
+   "quota": 11,
+   "accepted": 11,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-ph",
+   "era": "2018-2022",
+   "eligible_population": 2179,
+   "draw_pool": 300,
+   "quota": 11,
+   "accepted": 11,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-ph",
+   "era": "2023-2026",
+   "eligible_population": 4646,
+   "draw_pool": 644,
+   "quota": 25,
+   "accepted": 25,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-th",
+   "era": "up-to-2017",
+   "eligible_population": 64,
+   "draw_pool": 11,
+   "quota": 8,
+   "accepted": 8,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-th",
+   "era": "2018-2022",
+   "eligible_population": 1215,
+   "draw_pool": 177,
+   "quota": 11,
+   "accepted": 11,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "hep-th",
+   "era": "2023-2026",
+   "eligible_population": 2803,
+   "draw_pool": 389,
+   "quota": 23,
+   "accepted": 23,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "math",
+   "era": "up-to-2017",
+   "eligible_population": 1368,
+   "draw_pool": 202,
+   "quota": 21,
+   "accepted": 21,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "math",
+   "era": "2018-2022",
+   "eligible_population": 14048,
+   "draw_pool": 1982,
+   "quota": 21,
+   "accepted": 21,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "math",
+   "era": "2023-2026",
+   "eligible_population": 33105,
+   "draw_pool": 4455,
+   "quota": 44,
+   "accepted": 44,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "math-ph",
+   "era": "up-to-2017",
+   "eligible_population": 81,
+   "draw_pool": 14,
+   "quota": 8,
+   "accepted": 8,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "math-ph",
+   "era": "2018-2022",
+   "eligible_population": 463,
+   "draw_pool": 75,
+   "quota": 8,
+   "accepted": 8,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "math-ph",
+   "era": "2023-2026",
+   "eligible_population": 1094,
+   "draw_pool": 141,
+   "quota": 19,
+   "accepted": 19,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "nlin",
+   "era": "up-to-2017",
+   "eligible_population": 80,
+   "draw_pool": 12,
+   "quota": 8,
+   "accepted": 8,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "nlin",
+   "era": "2018-2022",
+   "eligible_population": 406,
+   "draw_pool": 77,
+   "quota": 8,
+   "accepted": 8,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "nlin",
+   "era": "2023-2026",
+   "eligible_population": 791,
+   "draw_pool": 106,
+   "quota": 18,
+   "accepted": 18,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "nucl-ex",
+   "era": "up-to-2017",
+   "eligible_population": 53,
+   "draw_pool": 7,
+   "quota": 5,
+   "accepted": 5,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "nucl-ex",
+   "era": "2018-2022",
+   "eligible_population": 287,
+   "draw_pool": 33,
+   "quota": 9,
+   "accepted": 9,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "nucl-ex",
+   "era": "2023-2026",
+   "eligible_population": 460,
+   "draw_pool": 64,
+   "quota": 18,
+   "accepted": 18,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "nucl-th",
+   "era": "up-to-2017",
+   "eligible_population": 126,
+   "draw_pool": 28,
+   "quota": 9,
+   "accepted": 9,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "nucl-th",
+   "era": "2018-2022",
+   "eligible_population": 568,
+   "draw_pool": 76,
+   "quota": 9,
+   "accepted": 9,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "nucl-th",
+   "era": "2023-2026",
+   "eligible_population": 1152,
+   "draw_pool": 153,
+   "quota": 18,
+   "accepted": 18,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "physics",
+   "era": "up-to-2017",
+   "eligible_population": 606,
+   "draw_pool": 87,
+   "quota": 15,
+   "accepted": 15,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "physics",
+   "era": "2018-2022",
+   "eligible_population": 5654,
+   "draw_pool": 804,
+   "quota": 15,
+   "accepted": 15,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "physics",
+   "era": "2023-2026",
+   "eligible_population": 10980,
+   "draw_pool": 1457,
+   "quota": 31,
+   "accepted": 31,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "q-bio",
+   "era": "up-to-2017",
+   "eligible_population": 119,
+   "draw_pool": 19,
+   "quota": 9,
+   "accepted": 9,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "q-bio",
+   "era": "2018-2022",
+   "eligible_population": 898,
+   "draw_pool": 117,
+   "quota": 9,
+   "accepted": 9,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "q-bio",
+   "era": "2023-2026",
+   "eligible_population": 1877,
+   "draw_pool": 210,
+   "quota": 21,
+   "accepted": 21,
+   "rejected_after_download": 1
+  },
+  {
+   "field": "q-fin",
+   "era": "up-to-2017",
+   "eligible_population": 34,
+   "draw_pool": 2,
+   "quota": 1,
+   "accepted": 1,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "q-fin",
+   "era": "2018-2022",
+   "eligible_population": 336,
+   "draw_pool": 49,
+   "quota": 10,
+   "accepted": 10,
+   "rejected_after_download": 1
+  },
+  {
+   "field": "q-fin",
+   "era": "2023-2026",
+   "eligible_population": 865,
+   "draw_pool": 117,
+   "quota": 23,
+   "accepted": 23,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "quant-ph",
+   "era": "up-to-2017",
+   "eligible_population": 293,
+   "draw_pool": 49,
+   "quota": 13,
+   "accepted": 13,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "quant-ph",
+   "era": "2018-2022",
+   "eligible_population": 2876,
+   "draw_pool": 389,
+   "quota": 13,
+   "accepted": 13,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "quant-ph",
+   "era": "2023-2026",
+   "eligible_population": 8619,
+   "draw_pool": 1124,
+   "quota": 28,
+   "accepted": 28,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "stat",
+   "era": "up-to-2017",
+   "eligible_population": 140,
+   "draw_pool": 17,
+   "quota": 12,
+   "accepted": 12,
+   "rejected_after_download": 0
+  },
+  {
+   "field": "stat",
+   "era": "2018-2022",
+   "eligible_population": 1973,
+   "draw_pool": 263,
+   "quota": 12,
+   "accepted": 12,
+   "rejected_after_download": 1
+  },
+  {
+   "field": "stat",
+   "era": "2023-2026",
+   "eligible_population": 5305,
+   "draw_pool": 712,
+   "quota": 24,
+   "accepted": 24,
+   "rejected_after_download": 0
+  }
+ ],
+ "licences_in_snapshot": {
+  "http://arxiv.org/licenses/nonexclusive-distrib/1.0/": 1902375,
+  "http://creativecommons.org/licenses/by/4.0/": 572219,
+  "none recorded": 452715,
+  "http://creativecommons.org/licenses/by-nc-nd/4.0/": 88143,
+  "http://creativecommons.org/licenses/by-nc-sa/4.0/": 65301,
+  "http://creativecommons.org/licenses/by-sa/4.0/": 30187,
+  "http://creativecommons.org/publicdomain/zero/1.0/": 21599,
+  "http://creativecommons.org/licenses/by/3.0/": 7912,
+  "http://creativecommons.org/licenses/by-nc-sa/3.0/": 5871,
+  "http://creativecommons.org/licenses/publicdomain/": 2474
+ },
+ "dataset": "secemp9/arxiv-complete",
+ "revision": "cee894837962fede5612cccf2a4c7cacf49b4c3a",
+ "metadata_harvested": "2026-08-30",
+ "accepted": 1000,
+ "rejected": 17,
+ "rejection_reasons": {
+  "licence-text:acm-permission-block": 6,
+  "no-latex-root": 4,
+  "licence-text:different-cc-licence": 2,
+  "licence-text:ieee-permission-notice+publisher-copyright-line": 2,
+  "licence-text:all-rights-reserved": 1,
+  "licence-text:publisher-copyright-line": 1,
+  "path:case-or-unicode-collision": 1
+ },
+ "files": 15352,
+ "bytes": 2174875428,
+ "download_bytes": 2185283256
+}

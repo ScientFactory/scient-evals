@@ -1,0 +1,68 @@
+% Constructs: acmart sigconf, \author with \affiliation/\orcid/\email, CCSXML + \ccsdesc,
+% \keywords, abstract before \maketitle, teaserfigure, acks, inline maths, table*.
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage{booktabs}
+\begin{document}
+\title{What Do Developers Search For When a Build Fails?}
+\subtitle{A Log Study of Continuous Integration Sessions}
+\author{Naledi Dlamini}
+\orcid{0000-0002-1825-0097}
+\affiliation{\institution{University of Cape Town}\city{Cape Town}\country{South Africa}}
+\email{ndlamini@example.ac.za}
+\author{Arjun Mehta}
+\affiliation{\institution{Open Tools Lab}\city{Bengaluru}\country{India}}
+\email{arjun@example.org}
+\renewcommand{\shortauthors}{Dlamini and Mehta}
+\begin{abstract}
+We study 12,480 debugging sessions that began with a failed CI build. Developers most often
+searched for the literal error message ($p < 0.001$ against all other query types), and
+sessions that reached a changelog ended 2.1 times sooner.
+\end{abstract}
+\begin{CCSXML}
+<ccs2012>
+ <concept>
+  <concept_id>10011007.10011074.10011111.10011113</concept_id>
+  <concept_desc>Software and its engineering~Software evolution</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Software and its engineering~Software evolution}
+\keywords{continuous integration, debugging, search behaviour}
+\begin{teaserfigure}
+  \centering
+  \fbox{\parbox{0.8\textwidth}{\centering\vspace{6mm} Failed build $\to$ search $\to$ changelog $\to$ fix \vspace{6mm}}}
+  \caption{The most common successful session shape.}
+  \Description{A flow from failed build to fix.}
+\end{teaserfigure}
+\maketitle
+\section{Introduction}
+A red build interrupts work. Knowing where developers look first tells tool builders what to
+surface in the log viewer~\cite{hilton2016}.
+\section{Data and Method}
+We joined CI events with opt-in browser telemetry. A session ends when the next build passes
+or after 30 minutes of inactivity.
+\section{Results}
+\begin{table*}
+\caption{Query types and session outcomes}
+\begin{tabular}{lrrr}
+\toprule
+Query type & Sessions & Median minutes & Resolved (\%)\\
+\midrule
+Literal error message & 6,210 & 14 & 71\\
+Library name and version & 2,905 & 11 & 78\\
+Natural-language question & 1,876 & 22 & 55\\
+Other & 1,489 & 19 & 60\\
+\bottomrule
+\end{tabular}
+\end{table*}
+\section{Implications}
+Log viewers should link the failing dependency to its release notes.
+\begin{acks}
+We thank the participating teams.
+\end{acks}
+\begin{thebibliography}{1}
+\bibitem{hilton2016} Michael Hilton et al. 2016. Usage, costs, and benefits of continuous
+integration in open-source projects. In \emph{ASE}.
+\end{thebibliography}
+\end{document}

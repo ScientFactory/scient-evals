@@ -1,0 +1,52 @@
+% Constructs: response letter: reviewer comments in coloured quote/tcolorbox environments,
+% numbered comments with counters, quoted manuscript changes with changes markup, xr-free
+% line references, longtable summary of changes.
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{xcolor,tcolorbox,booktabs,longtable,soul,amsmath}
+\newcounter{comment}[section]
+\newenvironment{reviewer}{\refstepcounter{comment}\begin{tcolorbox}[colback=gray!8,title={Comment \thesection.\thecomment}]\itshape}{\end{tcolorbox}}
+\newcommand{\response}{\noindent\textbf{Response.}\ }
+\newcommand{\quotechange}[1]{\begin{quote}\color{blue}#1\end{quote}}
+\renewcommand{\thesection}{R\arabic{section}}
+\begin{document}
+\noindent Dear Dr.\ Castellanos,
+
+\medskip
+We thank you and both reviewers for the careful reading of manuscript JN-2026-0413. All
+changes are marked in blue in the revised file.
+
+\section{Reviewer 1}
+\begin{reviewer}\label{c:power}
+The sample size is not justified. With 18 participants the interaction test is
+underpowered.
+\end{reviewer}
+\response We agree. We have added a sensitivity analysis: with $n=18$ and $\alpha=.05$ the
+smallest interaction detectable with 80\% power is $\eta_p^2 = 0.33$. We now state this and
+soften the conclusion (page~7, lines 210--218):
+\quotechange{The absence of an interaction should not be read as evidence that none exists;
+\st{the manipulations act independently} effects smaller than $\eta_p^2=0.33$ could not have
+been detected.}
+\begin{reviewer}
+Please report the exclusion criteria before the results.
+\end{reviewer}
+\response Moved to Section~2.1.
+\section{Reviewer 2}
+\begin{reviewer}
+The baseline window overlaps the cue. This could create the reported effect.
+\end{reviewer}
+\response We re-analysed the data with a baseline from $-500$ to $-200$\,ms. The effect
+remains ($t(17)=3.12$, $p=.006$; previously $t(17)=3.40$). The new analysis replaces the old
+one, and the original is in the supplement. See also our response to Comment~\ref{c:power}.
+
+\section*{Summary of changes}
+\begin{longtable}{llp{8cm}}
+\toprule Location & Comment & Change\\ \midrule \endhead
+Abstract & R1.1 & Conclusion softened.\\
+\S 2.1 & R1.2 & Exclusion criteria moved.\\
+\S 2.4 & R2.1 & New baseline window.\\
+Figure 3 & R2.1 & Replotted.\\
+\bottomrule
+\end{longtable}
+\noindent Sincerely,\\ The authors
+\end{document}

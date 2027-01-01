@@ -1,0 +1,37 @@
+% Constructs: comment environment, \iffalse...\fi, \iftrue, nested conditionals, % comment
+% blocks with LaTeX inside, \newif toggles hiding sections, text after \end{document}.
+\documentclass{article}
+\usepackage{comment}
+\newif\ifappendix
+\appendixfalse
+\excludecomment{draftonly}
+\includecomment{finalonly}
+\begin{document}
+\section{Visible}
+This paragraph is printed.
+\begin{comment}
+This paragraph is hidden, including \section{a fake section} and $unbalanced maths.
+\end{comment}
+\iffalse
+\section{Also hidden}
+An old version of the argument with \cite{nothing}.
+\fi
+This is printed too. % \section{Commented out on one line}
+% \begin{figure}
+%   \includegraphics{old.png}
+% \end{figure}
+\iftrue Printed because true. \else Never printed. \fi
+\ifappendix
+\appendix\section{Extra material}
+\else
+\paragraph{No appendix in this version.}
+\fi
+\begin{draftonly}
+Internal note: numbers not final.
+\end{draftonly}
+\begin{finalonly}
+Data are available on request.
+\end{finalonly}
+\end{document}
+Notes after the end of the document are ignored: \section{ghost}
+TODO move table 2.

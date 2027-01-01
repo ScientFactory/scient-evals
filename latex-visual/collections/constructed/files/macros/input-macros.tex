@@ -1,0 +1,12 @@
+% Constructs: \input of a macro file and of a local .sty, macros defined there used in body.
+\documentclass{article}
+\usepackage{labstyle}
+\input{macros}
+\begin{document}
+\section{Notation}
+Expectation $\E[X]$, probability $\Prob(A)$, the set $\set{x \mid x>0}$ and the indicator
+$\ind{x>0}$. \keyterm{Sufficiency} means the statistic loses no information about $\theta$.
+\begin{claim}
+$\Var(X) = \E[X^2]-\E[X]^2$.
+\end{claim}
+\end{document}

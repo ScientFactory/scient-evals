@@ -1,0 +1,136 @@
+% Constructs: longtable with \caption, \label, \endfirsthead, \endhead, \endfoot,
+% \endlastfoot, multicolumn continuation notes, spanning several pages.
+\documentclass{article}
+\usepackage{longtable,booktabs}
+\begin{document}
+\section{Gene list}
+The full list of differentially expressed genes is given in Table~\ref{tab:genes}.
+\begin{longtable}{llrr}
+\caption{Differentially expressed genes (adjusted $p<0.05$).}\label{tab:genes}\\
+\toprule
+Gene & Pathway & $\log_2$FC & $p_{\mathrm{adj}}$\\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\tablename\ \thetable{} -- continued from previous page}\\
+\toprule
+Gene & Pathway & $\log_2$FC & $p_{\mathrm{adj}}$\\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r}{Continued on next page}\\
+\endfoot
+\bottomrule
+\endlastfoot
+GENE001 & Immune response & 0.70 & 0.0200\\
+GENE002 & Cell cycle & -1.70 & 0.0396\\
+GENE003 & DNA repair & 2.00 & 0.0107\\
+GENE004 & Lipid metabolism & -0.40 & 0.0303\\
+GENE005 & Apoptosis & -2.80 & 0.0015\\
+GENE006 & Glycolysis & 0.90 & 0.0211\\
+GENE007 & Immune response & -1.50 & 0.0407\\
+GENE008 & Cell cycle & 2.20 & 0.0118\\
+GENE009 & DNA repair & -0.20 & 0.0314\\
+GENE010 & Lipid metabolism & -2.60 & 0.0026\\
+GENE011 & Apoptosis & 1.10 & 0.0222\\
+GENE012 & Glycolysis & -1.30 & 0.0418\\
+GENE013 & Immune response & 2.40 & 0.0129\\
+GENE014 & Cell cycle & 0.00 & 0.0326\\
+GENE015 & DNA repair & -2.40 & 0.0037\\
+GENE016 & Lipid metabolism & 1.30 & 0.0233\\
+GENE017 & Apoptosis & -1.10 & 0.0429\\
+GENE018 & Glycolysis & 2.60 & 0.0141\\
+GENE019 & Immune response & 0.20 & 0.0337\\
+GENE020 & Cell cycle & -2.20 & 0.0048\\
+GENE021 & DNA repair & 1.50 & 0.0244\\
+GENE022 & Lipid metabolism & -0.90 & 0.0440\\
+GENE023 & Apoptosis & 2.80 & 0.0152\\
+GENE024 & Glycolysis & 0.40 & 0.0348\\
+GENE025 & Immune response & -2.00 & 0.0059\\
+GENE026 & Cell cycle & 1.70 & 0.0255\\
+GENE027 & DNA repair & -0.70 & 0.0451\\
+GENE028 & Lipid metabolism & 3.00 & 0.0163\\
+GENE029 & Apoptosis & 0.60 & 0.0359\\
+GENE030 & Glycolysis & -1.80 & 0.0070\\
+GENE031 & Immune response & 1.90 & 0.0266\\
+GENE032 & Cell cycle & -0.50 & 0.0462\\
+GENE033 & DNA repair & -2.90 & 0.0174\\
+GENE034 & Lipid metabolism & 0.80 & 0.0370\\
+GENE035 & Apoptosis & -1.60 & 0.0081\\
+GENE036 & Glycolysis & 2.10 & 0.0278\\
+GENE037 & Immune response & -0.30 & 0.0474\\
+GENE038 & Cell cycle & -2.70 & 0.0185\\
+GENE039 & DNA repair & 1.00 & 0.0381\\
+GENE040 & Lipid metabolism & -1.40 & 0.0092\\
+GENE041 & Apoptosis & 2.30 & 0.0289\\
+GENE042 & Glycolysis & -0.10 & 0.0485\\
+GENE043 & Immune response & -2.50 & 0.0196\\
+GENE044 & Cell cycle & 1.20 & 0.0392\\
+GENE045 & DNA repair & -1.20 & 0.0104\\
+GENE046 & Lipid metabolism & 2.50 & 0.0300\\
+GENE047 & Apoptosis & 0.10 & 0.0011\\
+GENE048 & Glycolysis & -2.30 & 0.0207\\
+GENE049 & Immune response & 1.40 & 0.0403\\
+GENE050 & Cell cycle & -1.00 & 0.0115\\
+GENE051 & DNA repair & 2.70 & 0.0311\\
+GENE052 & Lipid metabolism & 0.30 & 0.0022\\
+GENE053 & Apoptosis & -2.10 & 0.0218\\
+GENE054 & Glycolysis & 1.60 & 0.0414\\
+GENE055 & Immune response & -0.80 & 0.0126\\
+GENE056 & Cell cycle & 2.90 & 0.0322\\
+GENE057 & DNA repair & 0.50 & 0.0033\\
+GENE058 & Lipid metabolism & -1.90 & 0.0229\\
+GENE059 & Apoptosis & 1.80 & 0.0425\\
+GENE060 & Glycolysis & -0.60 & 0.0137\\
+GENE061 & Immune response & -3.00 & 0.0333\\
+GENE062 & Cell cycle & 0.70 & 0.0044\\
+GENE063 & DNA repair & -1.70 & 0.0240\\
+GENE064 & Lipid metabolism & 2.00 & 0.0437\\
+GENE065 & Apoptosis & -0.40 & 0.0148\\
+GENE066 & Glycolysis & -2.80 & 0.0344\\
+GENE067 & Immune response & 0.90 & 0.0056\\
+GENE068 & Cell cycle & -1.50 & 0.0252\\
+GENE069 & DNA repair & 2.20 & 0.0448\\
+GENE070 & Lipid metabolism & -0.20 & 0.0159\\
+GENE071 & Apoptosis & -2.60 & 0.0355\\
+GENE072 & Glycolysis & 1.10 & 0.0067\\
+GENE073 & Immune response & -1.30 & 0.0263\\
+GENE074 & Cell cycle & 2.40 & 0.0459\\
+GENE075 & DNA repair & 0.00 & 0.0170\\
+GENE076 & Lipid metabolism & -2.40 & 0.0366\\
+GENE077 & Apoptosis & 1.30 & 0.0078\\
+GENE078 & Glycolysis & -1.10 & 0.0274\\
+GENE079 & Immune response & 2.60 & 0.0470\\
+GENE080 & Cell cycle & 0.20 & 0.0181\\
+GENE081 & DNA repair & -2.20 & 0.0377\\
+GENE082 & Lipid metabolism & 1.50 & 0.0089\\
+GENE083 & Apoptosis & -0.90 & 0.0285\\
+GENE084 & Glycolysis & 2.80 & 0.0481\\
+GENE085 & Immune response & 0.40 & 0.0192\\
+GENE086 & Cell cycle & -2.00 & 0.0389\\
+GENE087 & DNA repair & 1.70 & 0.0100\\
+GENE088 & Lipid metabolism & -0.70 & 0.0296\\
+GENE089 & Apoptosis & 3.00 & 0.0007\\
+GENE090 & Glycolysis & 0.60 & 0.0204\\
+GENE091 & Immune response & -1.80 & 0.0400\\
+GENE092 & Cell cycle & 1.90 & 0.0111\\
+GENE093 & DNA repair & -0.50 & 0.0307\\
+GENE094 & Lipid metabolism & -2.90 & 0.0019\\
+GENE095 & Apoptosis & 0.80 & 0.0215\\
+GENE096 & Glycolysis & -1.60 & 0.0411\\
+GENE097 & Immune response & 2.10 & 0.0122\\
+GENE098 & Cell cycle & -0.30 & 0.0318\\
+GENE099 & DNA repair & -2.70 & 0.0030\\
+GENE100 & Lipid metabolism & 1.00 & 0.0226\\
+GENE101 & Apoptosis & -1.40 & 0.0422\\
+GENE102 & Glycolysis & 2.30 & 0.0133\\
+GENE103 & Immune response & -0.10 & 0.0329\\
+GENE104 & Cell cycle & -2.50 & 0.0041\\
+GENE105 & DNA repair & 1.20 & 0.0237\\
+GENE106 & Lipid metabolism & -1.20 & 0.0433\\
+GENE107 & Apoptosis & 2.50 & 0.0144\\
+GENE108 & Glycolysis & 0.10 & 0.0340\\
+GENE109 & Immune response & -2.30 & 0.0052\\
+GENE110 & Cell cycle & 1.40 & 0.0248\\
+\end{longtable}
+Genes are listed in the order of the sequencing panel.
+\end{document}

@@ -1,0 +1,11 @@
+% Constructs: import package (\import, \subimport) with paths relative to each subfolder,
+% nested input three levels deep, figure referenced relative to an imported file.
+\documentclass{article}
+\usepackage{import,graphicx}
+\begin{document}
+\title{Restoring a Peat Bog}
+\author{Field Team}
+\maketitle
+\import{part1/}{baseline}
+\subimport{part2/}{intervention}
+\end{document}

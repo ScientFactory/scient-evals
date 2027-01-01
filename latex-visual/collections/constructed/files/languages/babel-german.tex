@@ -1,0 +1,30 @@
+% Constructs: babel [ngerman], fontspec (XeTeX), language-specific punctuation and quotes,
+% abstract with translated heading, maths, table, itemize.
+\documentclass{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage[ngerman]{babel}
+\usepackage{amsmath,booktabs,siunitx}
+\title{Über die Lärmbelastung an Schulen}
+\author{A. Researcher}
+\begin{document}
+\maketitle
+\begin{abstract}
+Wir haben die Geräuschpegel in zwölf Klassenräumen gemessen. Überschreitungen der Richtwerte traten häufig während der Gruppenarbeit auf; die Nachhallzeit erklärt einen großen Teil der Unterschiede.
+\end{abstract}
+\section{Vorgehen}
+Die Messungen erfolgten über vier Wochen mit kalibrierten Schallpegelmessern, jeweils während des regulären Unterrichts.
+\begin{equation}
+\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i \label{eq:mean}
+\end{equation}
+\section{Ergebnisse}
+Schallschluckende Decken senkten den Pegel im Mittel um 4~dB. \glqq{}Man versteht sich wieder\grqq{}, sagte eine Lehrerin.
+\begin{itemize}
+\item $n = 40$
+\item $p < 0{,}05$
+\end{itemize}
+\begin{table}[h]\centering
+\begin{tabular}{lrr}\toprule & A & B\\ \midrule $n$ & 20 & 20\\ $\bar x$ & 3,4 & 5,1\\ \bottomrule\end{tabular}
+\caption{(\ref{eq:mean})}
+\end{table}
+\end{document}

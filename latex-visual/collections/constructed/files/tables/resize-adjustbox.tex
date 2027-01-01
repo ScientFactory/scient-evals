@@ -1,0 +1,61 @@
+% Constructs: \resizebox, \scalebox, adjustbox environment (max width), \small/\footnotesize
+% table, rotating sidewaystable, \rotatebox header cells, \makecell.
+\documentclass{article}
+\usepackage{booktabs,graphicx,adjustbox,rotating,makecell}
+\begin{document}
+\section{Wide tables}
+\begin{table}[h]
+\centering
+\caption{Resized to the line width.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+Model & Q1 & Q2 & Q3 & Q4 & Q5 & Q6 & Q7 & Q8 & Mean & Median\\
+\midrule
+Baseline & 41.2 & 38.0 & 52.9 & 47.1 & 33.3 & 49.0 & 55.5 & 40.8 & 44.7 & 44.2\\
+Retrieval augmented & 58.6 & 51.7 & 66.4 & 60.2 & 47.9 & 63.1 & 70.0 & 55.3 & 59.2 & 59.4\\
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{table}[h]
+\centering
+\caption{Shrunk only if too wide.}
+\begin{adjustbox}{max width=\textwidth,center}
+\footnotesize
+\begin{tabular}{l*{6}{c}}
+\toprule
+ & \rotatebox{60}{Accuracy} & \rotatebox{60}{Precision} & \rotatebox{60}{Recall}
+ & \rotatebox{60}{F1 score} & \rotatebox{60}{AUROC} & \rotatebox{60}{Calibration}\\
+\midrule
+A & .81 & .77 & .69 & .73 & .88 & .04\\
+B & .84 & .80 & .74 & .77 & .91 & .07\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+\begin{table}[h]
+\centering
+\caption{Scaled down with multi-line cells.}
+\scalebox{0.85}{\begin{tabular}{lll}
+\toprule
+\thead{Instrument\\name} & \thead{Sampling\\rate} & Notes\\
+\midrule
+\makecell[l]{Eye tracker\\(head mounted)} & 200\,Hz & calibrate each block\\
+EEG amplifier & 1\,kHz & \makecell[l]{reference at Cz\\ground at AFz}\\
+\bottomrule
+\end{tabular}}
+\end{table}
+\begin{sidewaystable}
+\centering
+\caption{A landscape table on its own page.}
+\begin{tabular}{llllll}
+\toprule
+Centre & Principal investigator & Ethics reference & Opened & Closed & Enrolled\\
+\midrule
+Uppsala & E.~Berg & UP-2024-117 & March 2024 & open & 63\\
+Leuven & J.~Peeters & S-66012 & May 2024 & open & 51\\
+Turin & G.~Conti & 0041/2024 & July 2024 & June 2026 & 38\\
+\bottomrule
+\end{tabular}
+\end{sidewaystable}
+\end{document}

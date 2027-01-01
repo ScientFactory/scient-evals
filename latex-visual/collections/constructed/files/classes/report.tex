@@ -1,0 +1,58 @@
+% Constructs: report class, chapters, \tableofcontents, \listoftables, sections,
+% description list, table with multicolumn, appendix, cross-references.
+\documentclass[12pt]{report}
+\usepackage{amsmath,booktabs,hyperref}
+\begin{document}
+\title{Annual Technical Report\\ \large Water Quality Monitoring Network}
+\author{Environmental Services Unit}
+\date{December 2026}
+\maketitle
+\tableofcontents
+\listoftables
+
+\chapter{Summary}\label{ch:summary}
+The network operated 31 stations during the reporting year. Data completeness reached
+94.2\,\%, above the contractual minimum of 90\,\%. Two stations were relocated after spring
+flooding damaged their mounting frames.
+
+\section{Headline findings}
+\begin{description}
+  \item[Nutrients] Median nitrate fell for the third consecutive year.
+  \item[Oxygen] Three night-time sags below $4\,\mathrm{mg\,L^{-1}}$ were recorded.
+  \item[Turbidity] Peaks followed storms with a lag of roughly six hours.
+\end{description}
+
+\chapter{Station performance}
+\section{Completeness}
+Table~\ref{tab:complete} lists completeness by river basin.
+\begin{table}[h]
+\centering
+\caption{Data completeness by basin.}\label{tab:complete}
+\begin{tabular}{lcc}
+\toprule
+ & \multicolumn{2}{c}{Completeness (\%)} \\
+\cmidrule(lr){2-3}
+Basin & 2025 & 2026 \\
+\midrule
+Upper valley & 91.0 & 95.3 \\
+Lower valley & 93.8 & 93.1 \\
+Coastal      & 88.4 & 94.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Calibration drift}
+Sensor drift $d$ was estimated from monthly reference checks as
+\begin{equation}
+d = \frac{1}{N}\sum_{i=1}^{N} \bigl(x_i - r_i\bigr),
+\end{equation}
+where $x_i$ is the sensor reading and $r_i$ the laboratory reference.
+
+\chapter{Recommendations}
+Replace optical oxygen caps every twelve months and add a second rain gauge upstream of
+station 14. The budget implications are discussed in Appendix~\ref{app:cost}.
+
+\appendix
+\chapter{Cost estimate}\label{app:cost}
+The replacement programme costs approximately EUR~18\,400 per year, excluding labour.
+\end{document}

@@ -1,0 +1,31 @@
+% Constructs: \newenvironment with arguments, \renewenvironment, \NewDocumentCommand with
+% s, o, m, O{default} specs, \NewDocumentEnvironment, +b body argument, \IfBooleanTF,
+% \IfValueT, \NewEnviron-free.
+\documentclass{article}
+\usepackage{xparse,amsmath,xcolor}
+\newenvironment{aside}{\begin{quote}\small\itshape}{\end{quote}}
+\newenvironment{case}[1]{\par\medskip\noindent\textbf{Case: #1.}\ }{\hfill$\diamond$\par}
+\renewenvironment{abstract}{\par\noindent\textbf{Summary.}\ }{\par}
+\NewDocumentCommand{\diff}{s O{1} m}{%
+  \IfBooleanTF{#1}{\partial}{\mathrm{d}}^{#2} #3}
+\NewDocumentCommand{\person}{m o}{#1\IfValueT{#2}{ (#2)}}
+\NewDocumentEnvironment{result}{O{blue} +b}{\par\color{#1}\textbf{Result.} #2\par}{}
+\begin{document}
+\begin{abstract}
+A collection of custom environments.
+\end{abstract}
+\begin{aside}
+This remark can be skipped.
+\end{aside}
+\begin{case}{a 54-year-old with chest pain}
+Troponin was normal on arrival and raised at three hours.
+\end{case}
+\person{M. Curie}[Warsaw] and \person{E. Noether}.
+\[ \diff{x}, \quad \diff*{t}, \quad \diff[2]{y}. \]
+\begin{result}
+Both estimators agree to two decimal places.
+\end{result}
+\begin{result}[red]
+They disagree for $n<30$.
+\end{result}
+\end{document}

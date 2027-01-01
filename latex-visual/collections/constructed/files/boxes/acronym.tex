@@ -1,0 +1,20 @@
+% Constructs: acronym package: \begin{acronym}, \acro, \ac, \acp, \acl, \acs, \acf, nomencl-
+% style symbol table by hand.
+\documentclass{article}
+\usepackage{acronym,longtable}
+\begin{document}
+\section*{Abbreviations}
+\begin{acronym}[RCT]
+\acro{RCT}{randomised controlled trial}
+\acro{ITT}{intention to treat}
+\acro{AE}{adverse event}
+\end{acronym}
+\section{Analysis sets}
+The \ac{RCT} was analysed by \ac{ITT}. Later mentions of \ac{RCT} are short. All
+\acp{AE} were coded; the long form is \acl{AE}, the short \acs{AE} and the full \acf{ITT}.
+\section*{Symbols}
+\begin{longtable}{@{}ll@{}}
+$\alpha$ & type I error rate\\
+$\beta$ & type II error rate\\
+\end{longtable}
+\end{document}

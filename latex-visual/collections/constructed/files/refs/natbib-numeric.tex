@@ -1,0 +1,13 @@
+% Constructs: natbib numbers,sort&compress: \cite, \citet, \citep ranges, \citenum-style
+% text, unsrtnat.
+\documentclass{article}
+\usepackage[numbers,sort&compress,square]{natbib}
+\begin{document}
+\section{Related work}
+Attention-based models~\cite{vaswani2017} changed sequence modelling. Bayesian methods are
+treated in~\citep{gelman2013}; concerns about evidential strength
+appear in~\citep{button2013,smith2019,gelman2013,vaswani2017}. As \citet{button2013} argue,
+low power inflates effect sizes. See reference~\citenum{smith2019}.
+\bibliographystyle{unsrtnat}
+\bibliography{library}
+\end{document}

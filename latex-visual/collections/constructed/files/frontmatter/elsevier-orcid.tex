@@ -1,0 +1,44 @@
+% Constructs: elsarticle 5p twocolumn, \author with [orcid] via \ead[url], multiple \ead,
+% \fnref/\fntext, \nonumnote, graphicalabstract, abstract with maths and \cite, numbers.
+\documentclass[5p,twocolumn]{elsarticle}
+\usepackage{amsmath,lineno,hyperref}
+\journal{Computers in Biology and Medicine}
+\begin{document}
+\begin{frontmatter}
+\title{Heartbeat classification with calibrated uncertainty}
+\author[a]{Fatima Zahra El Idrissi\corref{c1}\fnref{f1}}
+\ead{fz.elidrissi@example.ma}
+\ead[url]{https://orcid.org/0000-0002-1825-0097}
+\author[b]{Jonas Becker}
+\ead{jbecker@example.de}
+\fntext[f1]{Present address: Rabat Heart Institute.}
+\cortext[c1]{Corresponding author}
+\address[a]{Mohammed V University, Rabat, Morocco}
+\address[b]{University of Freiburg, Germany}
+\begin{graphicalabstract}
+\centering ECG $\rightarrow$ encoder $\rightarrow$ calibrated probabilities
+\end{graphicalabstract}
+\begin{abstract}
+Classifiers for arrhythmia are often accurate and overconfident. Temperature scaling,
+$\hat p = \mathrm{softmax}(z/\tau)$, reduced expected calibration error from $0.081$ to
+$0.019$ on an external cohort~\cite{guo2017}.
+\end{abstract}
+\begin{keyword}
+ECG \sep calibration \sep uncertainty \MSC[2020] 92C55 \sep 68T07
+\end{keyword}
+\end{frontmatter}
+\linenumbers
+\section{Introduction}
+A probability that cannot be trusted should not be shown to a clinician.
+\section{Methods}
+The expected calibration error with $M$ bins is
+\begin{equation*}
+\mathrm{ECE} = \sum_{m=1}^{M}\frac{|B_m|}{n}\bigl|\mathrm{acc}(B_m)-\mathrm{conf}(B_m)\bigr|.
+\end{equation*}
+\section{Discussion}
+Calibration was stable across age groups.
+\begin{thebibliography}{1}
+\bibitem{guo2017} C. Guo, G. Pleiss, Y. Sun, K. Weinberger, On calibration of modern neural
+networks, in: ICML, 2017.
+\end{thebibliography}
+\end{document}

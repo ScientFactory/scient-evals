@@ -1,0 +1,30 @@
+% Constructs: babel [russian], fontspec (XeTeX), language-specific punctuation and quotes,
+% abstract with translated heading, maths, table, itemize.
+\documentclass{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage[russian]{babel}
+\usepackage{amsmath,booktabs,siunitx}
+\title{Динамика ледового покрова малых озёр}
+\author{A. Researcher}
+\begin{document}
+\maketitle
+\begin{abstract}
+Мы изучили сроки замерзания и вскрытия двадцати озёр за тридцать лет. Продолжительность ледостава сократилась в среднем на одиннадцать дней.
+\end{abstract}
+\section{Методы}
+Использованы наблюдения гидрометеорологических постов и спутниковые снимки; даты определялись двумя наблюдателями независимо.
+\begin{equation}
+\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i \label{eq:mean}
+\end{equation}
+\section{Результаты}
+Наибольшие изменения отмечены для мелководных озёр. Связь с температурой ноября оказалась особенно тесной.
+\begin{itemize}
+\item $n = 40$
+\item $p < 0{,}05$
+\end{itemize}
+\begin{table}[h]\centering
+\begin{tabular}{lrr}\toprule & A & B\\ \midrule $n$ & 20 & 20\\ $\bar x$ & 3,4 & 5,1\\ \bottomrule\end{tabular}
+\caption{(\ref{eq:mean})}
+\end{table}
+\end{document}

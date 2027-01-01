@@ -1,0 +1,47 @@
+% Constructs: beamer talk: theme metropolis-free (default with custom colours), frame
+% titles, columns with figure and bullets, booktabs table, equations with \pause,
+% \againframe-free, \begin{frame}[plain], references frame with thebibliography.
+\documentclass[11pt]{beamer}
+\usetheme{Boadilla}
+\usepackage{booktabs,tikz}
+\definecolor{ink}{HTML}{12355B}
+\setbeamercolor{structure}{fg=ink}
+\setbeamertemplate{navigation symbols}{}
+\title{Spindles and Memory}
+\subtitle{Results from the two-night study}
+\author{F. Moreau}
+\date{Lab meeting, 9 December 2026}
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}
+\begin{frame}{Question}
+Does spindle density predict overnight gain in recall, \emph{beyond} age?
+\end{frame}
+\begin{frame}{Design}
+\begin{columns}
+\column{0.55\textwidth}
+\begin{itemize}
+\item 42 adults
+\item Adaptation night, then study night
+\item 120 word pairs
+\end{itemize}
+\column{0.4\textwidth}
+\includegraphics[width=\linewidth]{../figures/img/bars.png}
+\end{columns}
+\end{frame}
+\begin{frame}{Model}
+\[ \Delta R_i = \beta_0 + \beta_1 D_i + \beta_2 A_i + \varepsilon_i \]
+\pause
+\begin{table}
+\begin{tabular}{lrrr}\toprule & $\beta$ & SE & $p$\\ \midrule Density & 0.42 & 0.11 & $<.001$\\ Age & $-0.08$ & 0.05 & .11\\ \bottomrule\end{tabular}
+\end{table}
+\end{frame}
+\begin{frame}{Take-home}
+\begin{alertblock}{Main result}Density matters; amplitude does not.\end{alertblock}
+\begin{block}{Caveat}Correlational, one study night.\end{block}
+\end{frame}
+\begin{frame}{References}
+\begin{thebibliography}{9}
+\bibitem{fogel} S. Fogel, C. Smith. The function of the sleep spindle. 2011.
+\end{thebibliography}
+\end{frame}
+\end{document}

@@ -1,0 +1,57 @@
+% Constructs: book class, \frontmatter/\mainmatter/\backmatter, preface, \part, chapters,
+% epigraph-style quote, footnotes, marginpar, index entries with makeidx.
+\documentclass[11pt,openany]{book}
+\usepackage{amsmath,makeidx,hyperref}
+\makeindex
+\title{A Field Guide to Measurement}
+\author{R. Okafor}
+\date{2026}
+\begin{document}
+\frontmatter
+\maketitle
+\tableofcontents
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+This short book grew out of a course given to first-year doctoral students who could run an
+instrument but were unsure what its numbers meant.
+
+\mainmatter
+\part{Foundations}
+\chapter{What a measurement is}
+\begin{quote}
+\itshape When you can measure what you are speaking about, you know something about it.
+\par\raggedleft\upshape--- Lord Kelvin
+\end{quote}
+A measurement\index{measurement} assigns a number and an uncertainty\index{uncertainty} to a
+quantity.\footnote{Without the second, the first is close to meaningless.} The number alone
+invites over-reading.
+\marginpar{\footnotesize Compare GUM, clause 3.}
+
+\section{Repeatability and reproducibility}
+Repeatability\index{repeatability} concerns the same operator and instrument.
+Reproducibility\index{reproducibility} concerns everyone else.
+
+\chapter{Propagating uncertainty}
+For $y=f(x_1,\dots,x_n)$ with independent inputs,
+\begin{equation}
+  u_c^2(y) = \sum_{i=1}^{n} \left(\frac{\partial f}{\partial x_i}\right)^{\!2} u^2(x_i).
+\end{equation}
+\section{A worked case}
+The density of a cylinder is $\rho = 4m/(\pi d^2 h)$, so the diameter counts twice:
+\[
+  \left(\frac{u(\rho)}{\rho}\right)^2 = \left(\frac{u(m)}{m}\right)^2
+  + 4\left(\frac{u(d)}{d}\right)^2 + \left(\frac{u(h)}{h}\right)^2 .
+\]
+
+\part{Practice}
+\chapter{Keeping a notebook}
+Write down what you did, not what you meant to do. Date every page.
+\begin{enumerate}
+  \item Record the instrument serial number.
+  \item Record the ambient conditions.
+  \item Record anything that surprised you.
+\end{enumerate}
+
+\backmatter
+\printindex
+\end{document}

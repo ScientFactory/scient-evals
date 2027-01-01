@@ -1,0 +1,62 @@
+% Constructs: revtex4-2 (PRB, twocolumn), \affiliation groups, \altaffiliation, \pacs,
+% ruledtabular, \eqref, subequations, widetext, acknowledgments.
+\documentclass[aps,prb,twocolumn,superscriptaddress]{revtex4-2}
+\usepackage{amsmath,bm,graphicx,dcolumn}
+\begin{document}
+\title{Magnon bandgap in a frustrated kagome antiferromagnet}
+\author{Kenji Watanabe}
+\affiliation{Institute for Solid State Physics, Tokyo, Japan}
+\author{Ingrid Solberg}
+\altaffiliation{Also at Neutron Science Centre.}
+\affiliation{Department of Physics, University of Oslo, Norway}
+\affiliation{Institute for Solid State Physics, Tokyo, Japan}
+\date{\today}
+\begin{abstract}
+Inelastic neutron scattering reveals a $1.8(2)$~meV gap in the magnon spectrum below
+$T_N = 12$~K, which we attribute to Dzyaloshinskii--Moriya interaction.
+\end{abstract}
+\maketitle
+\section{Introduction}
+Kagome lattices host competing interactions that suppress conventional order~\cite{balents}.
+\section{Model}
+We consider the Hamiltonian
+\begin{equation}
+\mathcal{H} = J\sum_{\langle ij\rangle} \bm{S}_i\cdot\bm{S}_j
+ + \sum_{\langle ij\rangle} \bm{D}_{ij}\cdot(\bm{S}_i\times\bm{S}_j).
+\label{eq:ham}
+\end{equation}
+Linear spin-wave theory gives
+\begin{subequations}
+\begin{align}
+\omega_0(\bm{q}) &= 0, \label{eq:w0}\\
+\omega_\pm(\bm{q}) &= JS\sqrt{3 \pm \sqrt{1+8\cos q_1 \cos q_2 \cos q_3}}. \label{eq:wpm}
+\end{align}
+\end{subequations}
+\begin{widetext}
+\begin{equation}
+S(\bm{q},\omega)=\sum_{\alpha\beta}\left(\delta_{\alpha\beta}-\frac{q_\alpha q_\beta}{q^2}\right)
+\frac{1}{2\pi}\int_{-\infty}^{\infty}\!dt\,e^{-i\omega t}
+\langle S^\alpha_{-\bm{q}}(0)\,S^\beta_{\bm{q}}(t)\rangle .
+\end{equation}
+\end{widetext}
+\section{Experiment}
+\begin{table}[b]
+\caption{Fitted exchange parameters in meV.}
+\begin{ruledtabular}
+\begin{tabular}{ldd}
+Parameter & \multicolumn{1}{c}{\textrm{Value}} & \multicolumn{1}{c}{\textrm{Error}}\\
+\colrule
+$J$ & 3.18 & 0.05\\
+$D_z$ & 0.21 & 0.03\\
+$D_p$ & 0.04 & 0.02\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+The gap in Eq.~\eqref{eq:wpm} opens only for finite $D_z$.
+\begin{acknowledgments}
+Beam time was provided by the neutron facility.
+\end{acknowledgments}
+\begin{thebibliography}{9}
+\bibitem{balents} L. Balents, Nature \textbf{464}, 199 (2010).
+\end{thebibliography}
+\end{document}

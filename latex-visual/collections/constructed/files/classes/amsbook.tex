@@ -1,0 +1,51 @@
+% Constructs: amsbook, chapters, numbered theorem per chapter, exercises in enumerate,
+% align, \DeclareMathOperator.
+\documentclass{amsbook}
+\usepackage{amssymb}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\rank}{rank}
+\begin{document}
+\title{Lectures on Linear Algebra}
+\author{H. Nakamura}
+\maketitle
+\tableofcontents
+\chapter{Traces and ranks}
+\section{The trace}
+For a square matrix $A=(a_{ij})$ of size $n$ we set $\tr A=\sum_{i=1}^n a_{ii}$.
+\begin{proposition}
+For $A\in M_{m\times n}$ and $B\in M_{n\times m}$ we have $\tr(AB)=\tr(BA)$.
+\end{proposition}
+\begin{proof}
+Compute directly:
+\begin{align*}
+\tr(AB) &= \sum_{i=1}^m \sum_{j=1}^n a_{ij}b_{ji} \\
+        &= \sum_{j=1}^n \sum_{i=1}^m b_{ji}a_{ij} = \tr(BA). \qedhere
+\end{align*}
+\end{proof}
+\begin{example}
+The trace of a projection equals its rank, since its eigenvalues are $0$ and $1$.
+\end{example}
+\section{Rank inequalities}
+\begin{theorem}[Sylvester]
+If $A\in M_{m\times n}$ and $B\in M_{n\times k}$ then
+\begin{equation}
+  \rank A+\rank B-n\le\rank(AB)\le\min\{\rank A,\rank B\}.
+\end{equation}
+\end{theorem}
+\section*{Exercises}
+\begin{enumerate}
+\item Show that $\tr$ is, up to scaling, the only linear form with $f(AB)=f(BA)$.
+\item Give $2\times 2$ matrices attaining both bounds in Sylvester's inequality.
+\end{enumerate}
+\chapter{Canonical forms}
+\section{Jordan blocks}
+A Jordan block has the form
+\[
+J_\lambda=\begin{pmatrix}\lambda&1&0\\0&\lambda&1\\0&0&\lambda\end{pmatrix}.
+\]
+Every complex matrix is similar to a direct sum of such blocks.
+\end{document}

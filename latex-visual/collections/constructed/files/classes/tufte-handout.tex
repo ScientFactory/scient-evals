@@ -1,0 +1,33 @@
+% Constructs: tufte-handout, \sidenote, \marginnote, marginfigure, fullwidth, \newthought.
+\documentclass{tufte-handout}
+\usepackage{amsmath,booktabs,tikz}
+\title{Why Averages Mislead}
+\author{Statistics Clinic}
+\begin{document}
+\maketitle
+\begin{abstract}
+A one-page argument for plotting the data before summarising it.
+\end{abstract}
+\newthought{Four data sets} can share a mean, a variance and a regression line while looking
+nothing alike.\sidenote{Anscombe published the classic example in 1973.}
+\marginnote{Always draw the scatter plot first.}
+\begin{marginfigure}
+\begin{tikzpicture}[scale=0.35]
+\draw[->] (0,0) -- (8,0); \draw[->] (0,0) -- (0,6);
+\foreach \x/\y in {1/1,2/1.5,3/3,4/2.8,5/4,6/4.2,7/5.5} \fill (\x,\y) circle (4pt);
+\end{tikzpicture}
+\caption{A roughly linear cloud.}
+\end{marginfigure}
+\section{The summary statistics}
+For observations $x_1,\dots,x_n$ the sample variance is
+\begin{equation}
+s^2=\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar x)^2 .
+\end{equation}
+\begin{fullwidth}
+The statistics say nothing about curvature, outliers or clusters. A single high-leverage
+point can manufacture a correlation from noise, and a symmetric curve can hide a perfect
+dependence behind a correlation of zero.
+\end{fullwidth}
+\section{What to do}
+Plot, then model, then plot the residuals.
+\end{document}

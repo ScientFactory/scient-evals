@@ -1,0 +1,25 @@
+% Constructs: xcolor (\textcolor, \color, mixed colours, \definecolor), soul (\hl, \st,
+% \so, \ul), ulem (\uline, \uwave, \sout, \xout), csquotes (\enquote nested, \textquote,
+% blockquote), microtype.
+\documentclass{article}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{soul,csquotes,microtype}
+\usepackage[normalem]{ulem}
+\definecolor{accent}{RGB}{0,96,128}
+\begin{document}
+\section{Editor's markup}
+\textcolor{red}{This sentence needs a source.} {\color{accent}Blue-green text in a group.}
+\textcolor{ForestGreen}{Accepted.} \textcolor{red!50!black}{Mixed.}
+We \st{clearly} show\hl{ a modest improvement}, \ul{underlined by soul} and \so{spaced out}.
+With ulem: \uline{underline}, \uwave{wavy}, \sout{struck}, \xout{crossed out}, and
+\uline{a much longer underlined passage that must break across the end of a line in order to
+be useful to anybody}.
+\enquote{The reviewer wrote \enquote{unclear} twice.} \textquote[Fisher]{To consult the
+statistician after an experiment is finished is often merely to ask him to conduct a post
+mortem examination.}
+\begin{displayquote}
+Everything should be made as simple as possible, but no simpler.
+\end{displayquote}
+\colorbox{accent!15}{Boxed note} and \fcolorbox{accent}{white}{framed note}.
+\pagecolor{white}
+\end{document}

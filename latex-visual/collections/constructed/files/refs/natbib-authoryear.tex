@@ -1,0 +1,20 @@
+% Constructs: natbib author-year: \citet, \citep, starred forms, \citep with one and two
+% notes, multiple keys, \citeauthor, \citeyear, \citeyearpar, \citealt, \citealp, \Citet,
+% \nocite, \bibliography with .bib file.
+\documentclass{article}
+\usepackage[round,authoryear]{natbib}
+\begin{document}
+\section{Literature}
+\citet{smith2019} replicated the priming effect. The effect is small \citep{smith2019}.
+Full author list: \citet*{button2013}; parenthetical \citep*{button2013}.
+Power is a recurring concern \citep[see][]{button2013}, especially in imaging
+\citep[p.~366]{button2013}, and \citep[for a review, see][ch.~5]{gelman2013}.
+Several at once: \citep{button2013,gelman2013,smith2019}. \citeauthor{gelman2013} wrote
+the standard text in \citeyear{gelman2013}; the third edition \citeyearpar{gelman2013} added
+nonparametric models. Without parentheses: \citealt{vaswani2017} and (\citealp{smith2019};
+\citealp{vaswani2017}). At the start of a sentence, \Citet{vaswani2017} is capitalised.
+Textual with note: \citet[fig.~2]{vaswani2017}.
+\nocite{uncited2020}
+\bibliographystyle{plainnat}
+\bibliography{library}
+\end{document}

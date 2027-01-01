@@ -1,0 +1,26 @@
+% Constructs: cleveref \cref, \Cref, multiple labels in one \cref, \crefrange, \cpageref,
+% \labelcref, \crefname custom, \nameref via hyperref.
+\documentclass{article}
+\usepackage{amsmath,amsthm,hyperref,cleveref}
+\newtheorem{proposition}{Proposition}
+\crefname{proposition}{prop.}{props.}
+\Crefname{proposition}{Proposition}{Propositions}
+\begin{document}
+\section{Sums}\label{sec:sums}
+\begin{align}
+\sum_{k=0}^{n} 1 &= n+1, \label{eq:s0}\\
+\sum_{k=0}^{n} k &= \tfrac12 n(n+1), \label{eq:s1}\\
+\sum_{k=0}^{n} k^2 &= \tfrac16 n(n+1)(2n+1), \label{eq:s2}\\
+\sum_{k=0}^{n} k^3 &= \tfrac14 n^2(n+1)^2. \label{eq:s3}
+\end{align}
+\section{Consequences}\label{sec:cons}
+\begin{proposition}\label{prop:square}
+The sum of cubes is the square of the sum.
+\end{proposition}
+\begin{proposition}\label{prop:odd}
+The sum of the first $n$ odd numbers is $n^2$.
+\end{proposition}
+\Cref{prop:square} follows from \cref{eq:s1,eq:s3}. All of \crefrange{eq:s0}{eq:s3} are
+proved by induction. \Cref{prop:square,prop:odd} use \cref{sec:sums}, while
+\cref{sec:sums,sec:cons} together span \cpageref{sec:sums}. A bare number: \labelcref{eq:s2}.
+\end{document}

@@ -1,0 +1,46 @@
+% Constructs: llncs, \institute with \inst and \and, \orcidID, \titlerunning,
+% keywords in abstract, theorem/proof from class, description list.
+\documentclass{llncs}
+\usepackage{amsmath,amssymb,graphicx}
+\begin{document}
+\title{Lazy Grounding for Temporal Planning with Numeric Fluents}
+\titlerunning{Lazy Grounding for Temporal Planning}
+\author{Chiara Russo\inst{1}\orcidID{0000-0001-5109-3700} \and Mateo García\inst{2}}
+\authorrunning{C. Russo and M. García}
+\institute{Free University of Bozen-Bolzano, Italy\\ \email{crusso@example.it}
+\and Universidad Politécnica de Valencia, Spain\\ \email{mgarcia@example.es}}
+\maketitle
+\begin{abstract}
+Grounding dominates the run time of temporal planners on large instances. We ground actions
+only when a heuristic asks for them and report speed-ups of up to two orders of magnitude.
+\keywords{automated planning \and lazy grounding \and numeric fluents}
+\end{abstract}
+\section{Introduction}
+Planners usually instantiate every action schema before search begins.
+\section{Preliminaries}
+\begin{definition}
+A \emph{temporal planning task} is a tuple $\Pi=\langle F, N, A, I, G\rangle$ of facts,
+numeric fluents, durative actions, an initial state and a goal.
+\end{definition}
+\begin{theorem}
+Lazy grounding preserves completeness when the deferred queue is fair.
+\end{theorem}
+\begin{proof}
+Every ground action relevant to a plan is eventually removed from the queue, since the queue
+is served with a positive fraction of expansions.
+\end{proof}
+\section{Experiments}
+We used three domains:
+\begin{description}
+\item[Depots] crates moved between depots with fuel limits;
+\item[Satellite] observation scheduling with power budgets;
+\item[Sailing] a small numeric domain.
+\end{description}
+Coverage rose from 41 to 57 of 60 instances.
+\section{Conclusion}
+Deferring instantiation is cheap to implement and rarely hurts.
+\begin{thebibliography}{2}
+\bibitem{helmert} Helmert, M.: Concise finite-domain representations for PDDL planning
+tasks. Artif. Intell. \textbf{173}, 503--535 (2009)
+\end{thebibliography}
+\end{document}
