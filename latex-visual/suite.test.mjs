@@ -150,7 +150,9 @@ test("a failed document is reported and left out of both sides", () => {
 test("the runner explains what is missing", () => {
   const go = (...args) => spawnSync(process.execPath, [join(here, "run.mjs"), ...args], { encoding: "utf8" });
   assert.match(go().stderr, /Usage/);
-  assert.match(go("--checkout", here, "--label", "x", "--collection", "constructed", "--commit", "abc").stderr, /No LaTeX Visual engine/);
+  assert.match(go("--checkout", here, "--label", "x", "--collection", "constructed", "--commit", "0123abc").stderr, /No LaTeX Visual engine/);
+  assert.match(go("--checkout", here, "--label", "x", "--collection", "constructed", "--commit", "my branch").stderr, /must be a commit hash/);
+  assert.match(go("--checkout", here, "--label", "x", "--collection", "../elsewhere").stderr, /--collection may hold/);
   assert.match(go("--checkout", here, "--label", "x", "--corpus", join(here, "nowhere")).stderr, /not on this computer/);
 });
 
@@ -158,7 +160,7 @@ test("a real editor can be measured", { skip: !process.env.SCIENT_DESKTOP }, () 
   const folder = mkdtempSync(join(tmpdir(), "latex-visual-"));
   try {
     const out = join(folder, "run.jsonl");
-    execFileSync(process.execPath, [join(here, "run.mjs"), "--checkout", process.env.SCIENT_DESKTOP, "--label", "t", "--commit", process.env.SCIENT_COMMIT ?? "test", "--collection", "constructed", "--limit", "12", "--out", out]);
+    execFileSync(process.execPath, [join(here, "run.mjs"), "--checkout", process.env.SCIENT_DESKTOP, "--label", "t", "--commit", process.env.SCIENT_COMMIT ?? "0".repeat(40), "--collection", "constructed", "--limit", "12", "--out", out]);
     const s = summarize(readRun(out));
     assert.equal(s.compared, 12);
     assert.ok(s.words.all.outcomes[0].editable > 0);

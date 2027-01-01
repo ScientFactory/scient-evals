@@ -21,6 +21,9 @@ export function prepare(script, o, numbers = []) {
   if (!o.checkout || !o.label) fail(usage(script));
   if (!/^[\w.-]+$/.test(o.label)) fail("--label may hold letters, digits, dot, dash and underscore");
   for (const k of ["limit", "workers", "timeout", ...numbers]) if (o[k] !== undefined && !/^[1-9]\d*$/.test(o[k])) fail(`--${k} must be a positive number`);
+  // These two go into files that are published.
+  if (o.commit !== undefined && !/^[0-9a-f]{7,40}$/.test(o.commit)) fail("--commit must be a commit hash");
+  if (!/^[\w.-]+$/.test(o.collection)) fail("--collection may hold letters, digits, dot, dash and underscore");
   const checkout = resolve(o.checkout), folder = join(here, "collections", o.collection);
   if (!existsSync(join(folder, "cases.csv"))) fail(`No collection ${o.collection}: ${join(folder, "cases.csv")} is missing`);
   const cases = readCases(folder, o.corpus && resolve(o.corpus)).slice(0, o.limit ? +o.limit : undefined);
