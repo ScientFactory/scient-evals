@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { format, labels, summarize } from "./lib/editing.mjs";
 import { edit, expected, flat, judge, part, printed, targets } from "./lib/edits.mjs";
 import { longPaper } from "./lib/long.mjs";
-import { trimmed, visible } from "./lib/typists.mjs";
+import { trimmed, typists, visible } from "./lib/typists.mjs";
 
 const names = "amber basil cedar daisy ember fennel garnet hazel indigo jasper kiwano lemon".split(" ");
 const long = (k) => names.map((w, i) => `plain${w}${"abcdefgh"[k]} is then followed by common words`).join(" and ") + ".";
@@ -151,4 +151,18 @@ test("the invented long paper grows with its pages and has a place to type on ea
   const p = longPaper(20);
   assert.ok(longPaper(40).length > 1.9 * p.length);
   for (const k of [1, 10, 20]) assert.equal(p.split(`Marker${k}x`).length, 2);
+});
+test("Enter asks for an empty line in a paragraph that the browser edits as one, and for a line break elsewhere", () => {
+  const text = "one two";
+  const press = (block) => {
+    let source = text;
+    const put = (from, to, value) => { source = source.slice(0, from.caret) + value + source.slice(to.caret); return true; };
+    const paper = { length: 1, revision: 1, subscribe() {}, actions: () => [], block: () => ({ fields: [{ text }], ...block }), replaceSelection: (_, from, to, value) => put(from, to, value), replace: () => false };
+    const session = { paper, source: () => source, blockSource: () => ({ from: 0, to: text.length }), offsetOfPoint: () => ({ from: 0 }) };
+    typists.scientex({ createScientexSession: () => session }, text).attempt({ kind: "split", at: 4 }, () => "done");
+    return source;
+  };
+  assert.equal(press({ richParagraph: true }), "one \n\ntwo");
+  assert.equal(press({}), "one \ntwo");
+  assert.equal(press({ richParagraph: true, placeholder: true }), "one \ntwo");
 });
