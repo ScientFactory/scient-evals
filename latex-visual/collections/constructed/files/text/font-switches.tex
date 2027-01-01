@@ -1,0 +1,42 @@
+% Constructs: legacy switches {\bf}, {\it}, \em, {\sl}, {\sc}, {\tt}, {\sf}, {\rm}, size
+% switches, \textbf/\textit/\textsc/\texttt, \emph nesting, \bfseries scoped declarations,
+% \/ italic correction, alignment environments center/flushright/quote/quotation/verse.
+\documentclass{article}
+\begin{document}
+\section{An old manuscript}
+This paragraph was written long ago with {\bf bold words}, {\it italic phrases\/} and
+{\em emphasis that {\em flips back} inside itself}. There is {\sl slanted type}, {\sc Small
+Capitals}, {\tt typewriter}, {\sf sans serif} and {\rm roman again}. It\/ {\bf\it combines
+badly}, as old switches do.
+Modern commands: \textbf{bold \textit{bold italic}}, \textsc{caps}, \texttt{code},
+\textsf{sans}, \emph{emph with \emph{nested} emph}, \underline{underlined},
+\textsuperscript{up} and \textsubscript{down}.
+
+{\bfseries A whole declaration-scoped sentence. \itshape Now also italic.} Back to normal.
+
+{\tiny tiny} {\scriptsize scriptsize} {\footnotesize footnotesize} {\small small}
+{\normalsize normal} {\large large} {\Large Large} {\LARGE LARGE} {\huge huge} {\Huge Huge}
+
+\begin{center}
+{\large\bf A centred heading}\\
+with a second line
+\end{center}
+\begin{flushright}
+\it Pune, 4 December
+\end{flushright}
+\begin{quote}
+A short quotation.
+\end{quote}
+\begin{quotation}
+A longer quotation, with its own paragraph indentation.
+
+And a second paragraph.
+\end{quotation}
+\begin{verse}
+First line of a verse,\\
+second line of the same.
+\end{verse}
+{\raggedright A ragged paragraph set with a declaration, long enough to wrap onto a second
+line so the effect can be seen in the output.\par}
+\centerline{\bf Old-style centred line}
+\end{document}

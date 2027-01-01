@@ -1,0 +1,48 @@
+% Constructs: tabularx with X columns, p{}, m{}, b{} columns (array), \newcolumntype,
+% >{\raggedright\arraybackslash}, tabular*, @{\extracolsep{\fill}}, \arraystretch,
+% \tabcolsep, *{n}{c}.
+\documentclass{article}
+\usepackage{array,tabularx,booktabs}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcolumntype{B}{>{\bfseries}l}
+\begin{document}
+\section{Protocol deviations}
+\begin{table}[h]
+\caption{Deviations recorded during the study.}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{B X L{2.5cm}}
+\toprule
+Site & Description & Action \\
+\midrule
+Lyon & Two participants attended the week-4 visit nine days late because of a transport
+strike; data were retained and flagged. & Sensitivity analysis\\
+Ghent & A freezer alarm fired overnight. Temperatures stayed within range according to the
+independent logger. & None\\
+Porto & Consent form version 2 was used after version 3 was approved. & Re-consented\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[h]
+\setlength{\tabcolsep}{4pt}
+\caption{Weekly counts.}
+\begin{tabularx}{\linewidth}{l *{5}{Y}}
+\toprule
+ & Mon & Tue & Wed & Thu & Fri\\
+\midrule
+Week 1 & 4 & 7 & 6 & 5 & 2\\
+Week 2 & 3 & 8 & 9 & 4 & 1\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[h]
+\caption{A full-width \texttt{tabular*}.}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}m{3cm}*{3}{r}@{}}
+\toprule
+Reagent & Lot A & Lot B & Lot C\\
+\midrule
+Buffer, phosphate, pH 7.4 & 7.41 & 7.39 & 7.40\\
+\bottomrule
+\end{tabular*}
+\end{table}
+\end{document}

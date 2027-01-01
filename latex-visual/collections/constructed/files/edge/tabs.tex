@@ -1,0 +1,24 @@
+% Constructs: tab indentation and tabs between table cells and after commands.
+\documentclass{article}
+\usepackage{amsmath,graphicx,booktabs}
+\begin{document}
+\section{Tabbed}
+\begin{itemize}
+	\item first	% tab before comment
+	\item second
+	\begin{enumerate}
+		\item inner
+	\end{enumerate}
+\end{itemize}
+\begin{tabular}{lrr}
+	\toprule
+	Name	&	A	&	B	\\
+	\midrule
+	x	&	1	&	2	\\
+	\bottomrule
+\end{tabular}
+\begin{align}
+	a	&= b	\\
+	c	&= d
+\end{align}
+\end{document}

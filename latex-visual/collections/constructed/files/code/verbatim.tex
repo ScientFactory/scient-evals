@@ -1,0 +1,29 @@
+% Constructs: verbatim, verbatim*, \verb and \verb* with several delimiters, fancyvrb
+% Verbatim with options, \VerbatimInput, alltt, verbatim containing LaTeX commands.
+\documentclass{article}
+\usepackage{fancyvrb,verbatim,alltt}
+\begin{document}
+\section{Command line}
+Run \verb|make figures| or \verb+grep -c "|" log.txt+; the option \verb!--x={a}! is literal,
+as is \verb*|two  spaces|.
+\begin{verbatim}
+\begin{equation}   % this is not executed
+  a_b ^ c & d # e $ f
+\end{equation}
+\end{verbatim}
+\begin{verbatim*}
+col1   col2
+\end{verbatim*}
+\begin{Verbatim}[frame=lines,numbers=left,fontsize=\footnotesize]
+2026-12-01 09:14:02 INFO  starting run 17
+2026-12-01 09:14:03 WARN  missing channel Fz
+\end{Verbatim}
+\begin{Verbatim}[commandchars=\\\{\}]
+result = \textbf{0.93}
+\end{Verbatim}
+\begin{alltt}
+Alltt keeps spacing    but runs \emph{commands}: \(x^2\).
+\end{alltt}
+The same settings, read from disk:
+\VerbatimInput{settings.cfg}
+\end{document}

@@ -1,0 +1,75 @@
+% Constructs: article class, \title/\author/\date, \maketitle, abstract, sections and
+% subsections, inline and display maths, itemize, a booktabs table, footnote, \label/\ref,
+% manual thebibliography with \cite.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,booktabs,hyperref}
+
+\title{Seasonal Variation in Urban Soil Respiration:\\ A Two-Year Chamber Study}
+\author{Marta Lindqvist \and Joao Ferreira}
+\date{\today}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We measured soil CO$_2$ efflux at 24 urban plots over two years. Efflux rose with soil
+temperature following an exponential response with $Q_{10} = 2.3$, but the relation broke
+down when volumetric water content fell below $0.12\,\mathrm{m^3\,m^{-3}}$.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+Urban soils are a poorly constrained part of the carbon cycle. Most inventories assume that
+sealed and unsealed surfaces can be separated cleanly, yet lawns, verges and tree pits
+exchange gas with the atmosphere in ways that depend strongly on management.\footnote{Irrigation
+records were available for only 15 of the 24 plots.}
+
+We ask three questions:
+\begin{itemize}
+  \item Does the temperature response differ between lawns and tree pits?
+  \item How large is the drought penalty on summer efflux?
+  \item Can a two-parameter model predict the annual total?
+\end{itemize}
+
+\section{Methods}\label{sec:methods}
+Each plot was sampled fortnightly with a closed dynamic chamber. Efflux was computed from
+the initial slope of the concentration time series,
+\[
+  F = \frac{V}{A}\,\frac{P}{RT}\,\left.\frac{\mathrm{d}C}{\mathrm{d}t}\right|_{t=0},
+\]
+and the temperature response was fitted as
+\begin{equation}\label{eq:q10}
+  F(T) = F_{10}\, Q_{10}^{(T-10)/10}.
+\end{equation}
+
+\subsection{Quality control}
+Fits with $R^2 < 0.9$ were discarded, which removed 6\% of measurements.
+
+\section{Results}
+Table~\ref{tab:plots} summarises the plots. The fitted form of Equation~\eqref{eq:q10}
+explained most of the seasonal variance outside drought periods.
+
+\begin{table}[ht]
+  \centering
+  \caption{Plot types and fitted parameters.}\label{tab:plots}
+  \begin{tabular}{lrrr}
+    \toprule
+    Plot type & $n$ & $F_{10}$ & $Q_{10}$ \\
+    \midrule
+    Lawn      & 12 & 2.41 & 2.45 \\
+    Tree pit  &  7 & 1.62 & 2.08 \\
+    Verge     &  5 & 1.97 & 2.21 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Discussion}
+The drought threshold matches earlier chamber work~\cite{reichstein2003,davidson1998}.
+As outlined in Section~\ref{sec:intro}, management matters more than plot area.
+
+\begin{thebibliography}{9}
+\bibitem{davidson1998} E.~A. Davidson, E.~Belk and R.~D. Boone, ``Soil water content and
+temperature as independent or confounded factors,'' \emph{Glob. Change Biol.} 4 (1998) 217--227.
+\bibitem{reichstein2003} M.~Reichstein et al., ``Modeling temporal and large-scale spatial
+variability of soil respiration,'' \emph{Global Biogeochem. Cycles} 17 (2003) 1104.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,34 @@
+% Constructs: siunitx S columns with table-format, uncertainties, {text} headers in S
+% columns, \sisetup, \tablenum, colortbl \rowcolor/\cellcolor/\columncolor, nested tabular.
+\documentclass{article}
+\usepackage{siunitx,booktabs,colortbl,xcolor}
+\sisetup{separate-uncertainty=true,group-separator={\,}}
+\definecolor{head}{HTML}{DCE6F2}
+\begin{document}
+\section{Material properties}
+\begin{table}[h]
+\centering
+\caption{Measured properties of printed polymer coupons.}
+\begin{tabular}{l S[table-format=1.2(2)] S[table-format=4.0] S[table-format=-2.3]}
+\toprule
+\rowcolor{head}
+{Sample} & {Density (\si{\gram\per\cubic\centi\metre})} & {Modulus (\si{\mega\pascal})} & {$\Delta m$ (\si{\percent})}\\
+\midrule
+PLA & 1.24(2) & 3120 & -0.015\\
+PETG & 1.27(1) & 2050 & 0.210\\
+\rowcolor{gray!15}
+ABS & 1.04(3) & 1980 & -1.402\\
+Nylon & 1.13(2) & \cellcolor{yellow!40}1450 & 12.004\\
+TPU & 1.21(4) & {n/a} & 3.500\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[h]
+\centering
+\caption{A coloured column and a nested table.}
+\begin{tabular}{>{\columncolor{head}}l l}
+Printer & \begin{tabular}[t]{@{}ll@{}} nozzle & \SI{0.4}{\milli\metre}\\ bed & \SI{60}{\celsius}\end{tabular}\\
+Slicer & layer height \tablenum{0.15}\,mm\\
+\end{tabular}
+\end{table}
+\end{document}

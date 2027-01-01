@@ -1,0 +1,47 @@
+% Constructs: mathtools (\coloneqq, \DeclarePairedDelimiter, dcases, pmatrix*, \mathclap,
+% \xrightarrow, \prescript), \DeclareMathOperator(*), \operatorname, \substack, \cfrac,
+% \binom, \stackrel, \overset.
+\documentclass{article}
+\usepackage{amssymb,mathtools}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\esssup}{ess\,sup}
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}
+\DeclarePairedDelimiterX{\inner}[2]{\langle}{\rangle}{#1,#2}
+\newcommand{\E}{\mathbb{E}}
+\begin{document}
+\section{Estimators}
+We define the ridge estimator by
+\[
+\hat\theta_\lambda \coloneqq \argmin_{\theta\in\mathbb{R}^p}
+\norm*{y - X\theta}_2^2 + \lambda\norm{\theta}_2^2 .
+\]
+Its variance is $\Var(\hat\theta_\lambda)=\sigma^2 (X^\top X+\lambda I)^{-1}X^\top X
+(X^\top X+\lambda I)^{-1}$, and $\abs{\inner{\theta}{x}}\le\norm{\theta}\,\norm{x}$.
+\section{Piecewise and sums}
+\[
+\rho_\delta(r) = \begin{dcases}
+\frac{r^2}{2}, & \abs{r}\le\delta,\\
+\delta\Bigl(\abs{r}-\frac{\delta}{2}\Bigr), & \text{otherwise.}
+\end{dcases}
+\]
+\begin{equation}
+S = \sum_{\substack{1\le i\le n\\ i \text{ odd}}} \binom{n}{i}
+  = \sum_{\mathclap{1\le 2k+1\le n}} \binom{n}{2k+1} = 2^{n-1}.
+\end{equation}
+\section{Arrows and fractions}
+\[
+X_n \xrightarrow[n\to\infty]{d} \mathcal{N}(0,1), \qquad
+a_n \overset{(\ast)}{\le} b_n \stackrel{\text{def}}{=} c_n, \qquad
+\prescript{14}{6}{\mathrm{C}}
+\]
+\[
+\pi = \cfrac{4}{1+\cfrac{1^2}{2+\cfrac{3^2}{2+\cfrac{5^2}{2+\dotsb}}}}
+\]
+\[
+\operatorname{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}, \qquad
+\esssup_{x\in\Omega} \abs{f(x)} < \infty, \qquad
+M = \begin{pmatrix*}[r] -1 & 2\\ 30 & -4\end{pmatrix*}.
+\]
+\end{document}

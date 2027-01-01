@@ -1,0 +1,29 @@
+% Constructs: authblk \author[1,2] and \affil[n], \Authsep settings, \thanks in authblk,
+% keywords as custom \providecommand, structured abstract with bold leads.
+\documentclass{article}
+\usepackage{authblk,hyperref}
+\providecommand{\keywords}[1]{\par\noindent\small\textbf{\textit{Index terms---}} #1}
+\title{Mapping White-Matter Tracts at Submillimetre Resolution}
+\author[1,*]{Leila Nazari}
+\author[1,2]{Oskar Wiśniewski}
+\author[2]{Mei-Ling Zhou\thanks{Present address: Neuroimaging Core.}}
+\affil[1]{Institute of Neuroscience, University of Tehran}
+\affil[2]{Laboratory for Brain Imaging, Nencki Institute, Warsaw}
+\affil[*]{Correspondence: \href{mailto:lnazari@example.org}{\texttt{lnazari@example.org}}}
+\renewcommand\Authfont{\normalsize}
+\renewcommand\Affilfont{\small\itshape}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+\textbf{Background.} Crossing fibres confound tractography.
+\textbf{Methods.} We acquired 0.76\,mm diffusion data in twelve adults.
+\textbf{Results.} Short association fibres were recovered in 87\% of expected locations.
+\textbf{Conclusions.} Resolution matters more than angular sampling for U-fibres.
+\end{abstract}
+\keywords{diffusion MRI, tractography, U-fibres}
+\section{Introduction}
+Most connectivity studies ignore the thin sheet of fibres just beneath the cortex.
+\section{Acquisition}
+Each participant was scanned in three sessions of 50 minutes with identical parameters.
+\end{document}

@@ -1,0 +1,4 @@
+# Rebuilding the selection and the licence cross-check (versions used)
+duckdb==2.0.1
+pyarrow==26.0.1
+zstandard>=0.22

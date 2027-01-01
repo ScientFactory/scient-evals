@@ -1,0 +1,85 @@
+% Constructs: amsart pure-maths paper with tikz-cd diagrams, \newtheorem, commutative
+% squares, exact sequences, mathfrak/mathcal/mathbb, enumerate, cases, numbered equations,
+% citations with notes.
+\documentclass[reqno]{amsart}
+\usepackage{amssymb,tikz-cd,hyperref,enumitem}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\DeclareMathOperator{\Hom}{Hom}
+\DeclareMathOperator{\Ext}{Ext}
+\DeclareMathOperator{\coker}{coker}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\cA}{\mathcal{A}}
+\title{Splitting criteria for short exact sequences of modules}
+\author{M. O'Sullivan}
+\address{School of Mathematics, Galway}
+\date{\today}
+\begin{document}
+\begin{abstract}
+An expository account of when $0\to A\to B\to C\to 0$ splits, via $\Ext^1_R(C,A)$.
+\end{abstract}
+\maketitle
+\tableofcontents
+\section{Exact sequences}
+\begin{definition}
+A sequence $0\to A\xrightarrow{f} B\xrightarrow{g} C\to 0$ is \emph{short exact} if $f$ is
+injective, $g$ surjective and $\operatorname{im}f=\ker g$.
+\end{definition}
+\begin{lemma}[Splitting lemma]\label{lem:split}
+The following are equivalent:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $f$ has a retraction;
+\item $g$ has a section;
+\item $B\cong A\oplus C$ compatibly with $f$ and $g$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(b)$\Rightarrow$(c): if $gs=\mathrm{id}_C$ then $b=(b-sg(b))+sg(b)$ and the first summand lies
+in $\ker g$.
+\end{proof}
+\begin{equation}\label{eq:diagram}
+\begin{tikzcd}
+0 \arrow[r] & A \arrow[r,"f"] \arrow[d,equal] & B \arrow[r,"g"] \arrow[d,"\varphi"',"\cong"] & C \arrow[r] \arrow[d,equal] & 0\\
+0 \arrow[r] & A \arrow[r,hook] & A\oplus C \arrow[r,two heads] & C \arrow[r] & 0
+\end{tikzcd}
+\end{equation}
+\section{The extension group}
+\begin{theorem}\label{thm:ext}
+Equivalence classes of extensions of $C$ by $A$ are in bijection with $\Ext^1_R(C,A)$, and
+the split class corresponds to $0$.
+\end{theorem}
+See \cite[Ch.~3]{weibel}. Applying $\Hom_R(C,-)$ gives the long exact sequence
+\[
+0\to\Hom(C,A)\to\Hom(C,B)\to\Hom(C,C)\xrightarrow{\ \delta\ }\Ext^1(C,A)\to\cdots
+\]
+and the class of the extension is $\delta(\mathrm{id}_C)$.
+\begin{example}
+For $R=\Z$ one has
+\begin{equation*}
+\Ext^1_{\Z}(\Z/n,\Z/m)\cong\Z/\gcd(m,n),
+\end{equation*}
+so every extension splits when $\gcd(m,n)=1$, whereas
+$0\to\Z/2\xrightarrow{\cdot 2}\Z/4\to\Z/2\to0$ does not.
+\end{example}
+\begin{proposition}
+If $C$ is projective, every sequence ending in $C$ splits.
+\end{proposition}
+\begin{proof}
+Lift $\mathrm{id}_C$ along $g$:
+\[
+\begin{tikzcd}
+& C \arrow[dl,dashed,"s"'] \arrow[d,"\mathrm{id}"] \\
+B \arrow[r,"g"'] & C \arrow[r] & 0
+\end{tikzcd}
+\]
+and apply Lemma~\ref{lem:split}.
+\end{proof}
+\begin{thebibliography}{W}
+\bibitem[W]{weibel} C.~A. Weibel, \emph{An introduction to homological algebra}, Cambridge
+Studies in Advanced Mathematics 38, Cambridge University Press, 1994.
+\end{thebibliography}
+\end{document}

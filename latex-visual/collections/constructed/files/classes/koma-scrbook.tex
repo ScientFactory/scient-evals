@@ -1,0 +1,44 @@
+% Constructs: KOMA-Script scrbook, \KOMAoptions, \subtitle, \addsec, captionabove, labeling
+% environment, booktabs, headings via \chapter.
+\documentclass[paper=a4,fontsize=11pt]{scrbook}
+\usepackage{booktabs,amsmath}
+\KOMAoptions{parskip=half}
+\begin{document}
+\title{Energy Audit of a Teaching Building}
+\subtitle{Findings and retrofit options}
+\author{J. Schneider \and A. Yilmaz}
+\date{November 2026}
+\maketitle
+\tableofcontents
+\chapter{Scope}
+The audit covers the 1974 teaching wing with a heated floor area of 4\,200\,m$^2$. Metered
+gas and electricity data for 36 months were available.
+\section{Method}
+Heat loss was estimated from
+\begin{equation}
+  \dot{Q} = \Bigl(\sum_i U_i A_i + 0.33\, n V\Bigr)\,\Delta T .
+\end{equation}
+\chapter{Results}
+\begin{labeling}{Ventilation}
+\item[Walls] Uninsulated cavity, the largest single loss.
+\item[Windows] Double glazed but with failed seals on the south side.
+\item[Ventilation] Runs overnight and at weekends.
+\end{labeling}
+\begin{table}[h]
+\centering
+\captionabove{Annual savings by measure.}
+\begin{tabular}{lrr}
+\toprule
+Measure & MWh & Payback (a)\\
+\midrule
+Fan scheduling & 61 & 0.4\\
+Cavity insulation & 118 & 7.5\\
+Window seals & 22 & 3.1\\
+\bottomrule
+\end{tabular}
+\end{table}
+\chapter{Recommendation}
+Change the fan schedule this winter and tender the insulation for next summer.
+\addsec{Data sources}
+Utility invoices and the building management system.
+\end{document}

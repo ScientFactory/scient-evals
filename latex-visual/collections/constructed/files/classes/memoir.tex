@@ -1,0 +1,47 @@
+% Constructs: memoir class, chapter style, \epigraph, \sidebar-free layout, \plainbreak,
+% \tableofcontents*, verse environment, \newsubfloat-free figure.
+\documentclass[11pt,oneside]{memoir}
+\usepackage{graphicx}
+\chapterstyle{veelo}
+\setlrmarginsandblock{3cm}{3cm}{*}
+\checkandfixthelayout
+\begin{document}
+\begin{titlingpage}
+\vspace*{4cm}
+\begin{center}
+{\HUGE Letters from the Station}\\[1em]
+{\large A season of observations}\\[3em]
+M. Aaltonen
+\end{center}
+\end{titlingpage}
+\tableofcontents*
+\chapter{Arrival}
+\epigraph{The sea is everything.}{\textit{Jules Verne}}
+We reached the station on the second of May with eleven crates and one working radio. The
+previous crew had left a note about the generator, which proved optimistic.
+\plainbreak{1}
+The first survey began the following morning under low cloud.
+\section{The transect}
+Forty markers run from the jetty to the northern cliff. At each we counted nests within a
+two-metre radius.
+\begin{table}[h]
+\centering
+\caption{Nests counted on the first transect.}
+\begin{tabular}{cc}
+\toprule
+Markers & Nests\\ \midrule
+1--10 & 12\\ 11--20 & 31\\ 21--30 & 44\\ 31--40 & 27\\
+\bottomrule
+\end{tabular}
+\end{table}
+\chapter{Weather}
+\begin{verse}
+Grey at dawn and grey at noon,\\
+the barometer falling soon.
+\end{verse}
+The log records nine days of gales in June\footnote{Gale: a mean wind of force 8 or more.}
+and only two in July.
+\chapter*{Afterword}
+\addcontentsline{toc}{chapter}{Afterword}
+The station closed for winter on the last day of September.
+\end{document}

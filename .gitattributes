@@ -1,1 +1,6 @@
 * text=auto eol=lf
+# These files are checked byte for byte, and some test CRLF line endings on purpose.
+latex-visual/collections/constructed/files/** -text
+latex-visual/collections/papers-1000/cases.csv -text
+latex-visual/collections/papers-1000/manifest/** -text
+latex-visual/collections/papers-1000/evidence/** -text

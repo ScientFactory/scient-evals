@@ -1,0 +1,34 @@
+% Constructs: thmtools \declaretheorem with options, shaded/boxed theorems, restatable,
+% \listoftheorems.
+\documentclass{article}
+\usepackage{amsmath,amsthm,thmtools,thm-restate,hyperref,xcolor}
+\declaretheorem[name=Theorem,numberwithin=section]{thm}
+\declaretheorem[name=Proposition,sibling=thm]{prop}
+\declaretheorem[name=Assumption,numbered=no]{assumption}
+\declaretheorem[name=Key lemma,shaded={bgcolor=yellow!15},sibling=thm]{keylemma}
+\begin{document}
+\listoftheorems[ignoreall,show={thm,prop,keylemma}]
+\section{Contraction}
+\begin{assumption}
+$(X,d)$ is a complete metric space and $T\colon X\to X$ satisfies $d(Tx,Ty)\le q\,d(x,y)$
+with $q<1$.
+\end{assumption}
+\begin{restatable}[Banach]{thm}{banach}\label{thm:banach}
+$T$ has exactly one fixed point $x^\ast$, and $T^n x\to x^\ast$ for every $x$.
+\end{restatable}
+\begin{keylemma}\label{lem:cauchy}
+The orbit $x_n=T^n x$ is a Cauchy sequence.
+\end{keylemma}
+\begin{proof}
+$d(x_{n+m},x_n)\le \frac{q^n}{1-q}\,d(x_1,x_0)$.
+\end{proof}
+\begin{prop}
+The error after $n$ steps is at most $q^n d(x_0,x^\ast)$.
+\end{prop}
+\section{Proof of the theorem}
+We restate the result.
+\banach*
+\begin{proof}
+Lemma~\ref{lem:cauchy} and completeness give a limit, which is fixed by continuity.
+\end{proof}
+\end{document}

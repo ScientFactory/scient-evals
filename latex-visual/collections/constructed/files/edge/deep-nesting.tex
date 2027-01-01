@@ -1,0 +1,13 @@
+% Constructs: deeply nested groups and environments: minipage in table in figure, braces several levels deep.
+\documentclass{article}
+\usepackage{amsmath,graphicx,booktabs}
+\begin{document}
+\begin{figure}[h]\centering
+\fbox{\begin{minipage}{0.8\textwidth}
+\begin{tabular}{p{0.45\linewidth}p{0.45\linewidth}}
+\begin{itemize}\item {\bfseries {\itshape {\large nested {\small deeper}}}}\end{itemize} &
+$\displaystyle \left(\frac{\left[\frac{a}{\sqrt{b+\sqrt{c+\sqrt{d}}}}\right]}{1+\frac{1}{1+\frac1x}}\right)$
+\end{tabular}
+\end{minipage}}
+\caption{Nesting.}\end{figure}
+\end{document}

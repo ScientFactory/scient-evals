@@ -1,0 +1,62 @@
+% Constructs: lecture notes: \lecture-style custom command, theorem/definition/example
+% environments, margin remarks, exercises environment, maths, tikz sketch, \hrule headers,
+% table of contents.
+\documentclass[11pt]{article}
+\usepackage{amsmath,amsthm,amssymb,tikz,hyperref}
+\usepackage[margin=2.5cm,marginparwidth=2cm]{geometry}
+\newcounter{lecture}
+\newcommand{\lecture}[2]{\stepcounter{lecture}\clearpage\noindent\textbf{Lecture \thelecture: #1}\hfill #2\par\hrule\medskip\addcontentsline{toc}{section}{Lecture \thelecture: #1}}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[lecture]
+\newtheorem{example}[definition]{Example}
+\theoremstyle{plain}
+\newtheorem{theorem}[definition]{Theorem}
+\newenvironment{exercises}{\subsection*{Exercises}\begin{enumerate}}{\end{enumerate}}
+\newcommand{\margin}[1]{\marginpar{\raggedright\footnotesize #1}}
+\begin{document}
+\title{Information Theory: Lecture Notes}
+\author{Scribe notes}
+\maketitle
+\tableofcontents
+\lecture{Entropy}{3 November}
+How surprised should we be by an outcome of probability $p$?\margin{Shannon, 1948.}
+We want a measure that adds over independent events, which forces $\log(1/p)$.
+\begin{definition}
+The \emph{entropy} of a discrete random variable $X$ with mass function $p$ is
+\[ H(X) = -\sum_{x} p(x)\log_2 p(x). \]
+\end{definition}
+\begin{example}
+A fair coin has $H=1$ bit. A coin with $p=0.9$ has
+\[ H = -0.9\log_2 0.9 - 0.1\log_2 0.1 \approx 0.469 . \]
+\end{example}
+\begin{center}
+\begin{tikzpicture}[scale=3]
+\draw[->] (0,0)--(1.15,0) node[right]{$p$};
+\draw[->] (0,0)--(0,1.15) node[above]{$H(p)$};
+\draw[thick,domain=0.001:0.999,samples=80] plot (\x,{-(\x*ln(\x)+(1-\x)*ln(1-\x))/ln(2)});
+\draw[dashed] (0.5,0) node[below]{$1/2$} -- (0.5,1) -- (0,1) node[left]{$1$};
+\end{tikzpicture}
+\end{center}
+\begin{theorem}
+$0\le H(X)\le\log_2|\mathcal{X}|$, with equality on the right iff $X$ is uniform.
+\end{theorem}
+\begin{proof}
+By Jensen's inequality, $H(X)=\mathbb{E}\log_2\frac{1}{p(X)}\le\log_2\mathbb{E}\frac{1}{p(X)}$.
+\end{proof}
+\begin{exercises}
+\item Compute the entropy of a fair die.
+\item Show that $H(X,Y)\le H(X)+H(Y)$.
+\end{exercises}
+\lecture{Source coding}{10 November}
+A \emph{prefix code} assigns binary words so that none begins another.
+\begin{theorem}[Kraft]
+Lengths $\ell_1,\dots,\ell_n$ admit a binary prefix code iff $\sum_i 2^{-\ell_i}\le 1$.
+\end{theorem}
+\begin{theorem}
+The optimal expected length $L^\star$ satisfies $H(X)\le L^\star<H(X)+1$.
+\end{theorem}
+\begin{example}
+For probabilities $(1/2,1/4,1/8,1/8)$ Huffman's algorithm gives $0,10,110,111$, so
+$L^\star = 1.75 = H(X)$.
+\end{example}
+\end{document}

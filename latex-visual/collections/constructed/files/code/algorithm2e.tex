@@ -1,0 +1,33 @@
+% Constructs: algorithm2e with \KwData/\KwResult/\KwIn, \For, \While, \If/\ElseIf/\Else,
+% \SetKwFunction, \tcp comments, \caption and \label, \DontPrintSemicolon.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\begin{document}
+\section{Search}
+Algorithm~\ref{alg:bs} finds a target in a sorted array.
+\begin{algorithm}[h]
+\DontPrintSemicolon
+\KwIn{sorted array $A[1..n]$, target $t$}
+\KwOut{index of $t$, or $0$}
+$\ell\gets 1$; $r\gets n$\;
+\While{$\ell\le r$}{
+  $m\gets\lfloor(\ell+r)/2\rfloor$\tcp*{midpoint}
+  \uIf{$A[m]=t$}{\Return{$m$}\;}
+  \uElseIf{$A[m]<t$}{$\ell\gets m+1$\;}
+  \Else{$r\gets m-1$\;}
+}
+\Return{$0$}\;
+\caption{Binary search}\label{alg:bs}
+\end{algorithm}
+\begin{algorithm}[h]
+\SetKwFunction{FMerge}{Merge}\SetKwFunction{FSort}{Sort}
+\SetKwProg{Fn}{Function}{:}{}
+\Fn{\FSort{$A$}}{
+  \lIf{$|A|\le1$}{\Return $A$}
+  \ForEach{half $H$ of $A$}{sort $H$ recursively\;}
+  \Return \FMerge{$L$, $R$}\;
+}
+\caption{Merge sort}
+\end{algorithm}
+\end{document}

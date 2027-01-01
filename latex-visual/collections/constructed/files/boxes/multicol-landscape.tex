@@ -1,0 +1,36 @@
+% Constructs: multicols with \columnbreak and spanning header, pdflscape landscape,
+% minipage columns with \hfill, \vrule, \newpage.
+\documentclass{article}
+\usepackage{multicol,pdflscape,booktabs}
+\setlength{\columnseprule}{0.4pt}
+\begin{document}
+\section{Newsletter}
+\begin{multicols}{2}[\subsection{This month}]
+The imaging core moved to the second floor. Bookings made before the move remain valid, but
+the entrance is now from the east stairwell. The cryostat will be serviced in the first
+week of January and cannot be used then.
+
+\columnbreak
+Two new students joined the group. Please show them where the spill kits are and add them
+to the freezer rota.
+\end{multicols}
+\begin{landscape}
+\section*{Equipment rota}
+\begin{tabular}{l*{8}{c}}
+\toprule
+Name & Wk 1 & Wk 2 & Wk 3 & Wk 4 & Wk 5 & Wk 6 & Wk 7 & Wk 8\\
+\midrule
+Amina & x & & & & x & & & \\
+Bruno & & x & & & & x & & \\
+Chen  & & & x & & & & x & \\
+Dalia & & & & x & & & & x\\
+\bottomrule
+\end{tabular}
+\end{landscape}
+\noindent\begin{minipage}[t]{0.47\textwidth}
+\textbf{Morning.} Calibrate balances.
+\end{minipage}\hfill\vrule\hfill
+\begin{minipage}[t]{0.47\textwidth}
+\textbf{Evening.} Log temperatures.
+\end{minipage}
+\end{document}

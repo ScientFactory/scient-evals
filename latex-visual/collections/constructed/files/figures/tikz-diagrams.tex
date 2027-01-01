@@ -1,0 +1,39 @@
+% Constructs: TikZ flow chart (CONSORT-like) with styles and positioning, \foreach plot,
+% inline \tikz, scope, decorations.
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,decorations.pathreplacing,shapes.geometric}
+\begin{document}
+\section{Participant flow}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  stage/.style={draw, rectangle, rounded corners, align=center, minimum width=4cm, inner sep=4pt},
+  side/.style={draw, rectangle, align=left, font=\footnotesize},
+  >={Latex}]
+\node[stage] (s) {Assessed for eligibility\\ ($n=312$)};
+\node[stage, below=12mm of s] (r) {Randomised\\ ($n=240$)};
+\node[side, right=8mm of s] (x) {Excluded ($n=72$)\\ did not meet criteria: 55\\ declined: 17};
+\node[stage, below left=12mm and -5mm of r] (a) {Drug\\ ($n=120$)};
+\node[stage, below right=12mm and -5mm of r] (b) {Placebo\\ ($n=120$)};
+\draw[->] (s) -- (r); \draw[->] (s) -- (x);
+\draw[->] (r) -| (a); \draw[->] (r) -| (b);
+\end{tikzpicture}
+\caption{Participant flow diagram.}
+\end{figure}
+\section{A small network}
+A filled node \tikz[baseline=-0.6ex]\fill (0,0) circle (3pt); denotes an observed variable.
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[unit/.style={circle,draw,minimum size=6mm}]
+  \foreach \i in {1,2,3} \node[unit] (i\i) at (0,-\i) {$x_\i$};
+  \foreach \j in {1,2,3,4} \node[unit] (h\j) at (2.5,-\j+0.5) {};
+  \node[unit] (o) at (5,-2) {$y$};
+  \foreach \i in {1,2,3} \foreach \j in {1,2,3,4} \draw (i\i) -- (h\j);
+  \foreach \j in {1,2,3,4} \draw[->] (h\j) -- (o);
+  \draw[decorate,decoration={brace,amplitude=4pt,mirror}] (-0.5,-0.7) -- (-0.5,-3.3)
+    node[midway,xshift=-12mm] {inputs};
+\end{tikzpicture}
+\caption{A one-hidden-layer network.}
+\end{figure}
+\end{document}

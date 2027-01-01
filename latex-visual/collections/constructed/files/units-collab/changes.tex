@@ -1,0 +1,17 @@
+% Constructs: changes package: \added, \deleted, \replaced, \highlight, \comment, authors
+% with [id=..], \definechangesauthor, \listofchanges.
+\documentclass{article}
+\usepackage{changes}
+\definechangesauthor[name={First reviewer},color=blue]{R1}
+\definechangesauthor[name={Editor},color=violet]{Ed}
+\begin{document}
+\listofchanges
+\section{Methods (revised)}
+We recruited \replaced[id=R1]{sixty-four}{sixty} adults. \added[id=R1]{Four were added after
+the interim power check.} Participants with \deleted[id=Ed]{severe} hearing loss were
+excluded. \highlight[id=Ed]{The task lasted forty minutes.}\comment[id=Ed]{Was there a
+break?}
+\added{Breaks were offered every ten minutes.}
+\replaced[id=R1,comment={match the preregistration}]{We fitted mixed-effects models}{We ran
+ANOVAs} to reaction times.
+\end{document}

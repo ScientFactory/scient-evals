@@ -1,0 +1,41 @@
+% Constructs: exam class, questions/parts/subparts, \question[points], choices,
+% checkboxes, solution environment, \fillin, \addpoints, gradetable, \printanswers.
+\documentclass[11pt,addpoints]{exam}
+\usepackage{amsmath,amssymb}
+\printanswers
+\pagestyle{headandfoot}
+\header{MATH 201}{Midterm Examination}{November 2026}
+\footer{}{Page \thepage\ of \numpages}{}
+\begin{document}
+\noindent Name: \fillin[][7cm]
+\begin{center}\gradetable[h][questions]\end{center}
+\begin{questions}
+\question[10] Let $f(x)=x^3-3x$.
+\begin{parts}
+  \part[4] Find all critical points.
+  \begin{solution}$f'(x)=3x^2-3=0$ gives $x=\pm 1$.\end{solution}
+  \part[6] Classify them.
+  \begin{subparts}
+    \subpart Use the second derivative test.
+    \subpart Sketch the graph.
+  \end{subparts}
+  \vspace{2cm}
+\end{parts}
+\question[5] Which series converges?
+\begin{choices}
+  \choice $\sum 1/n$
+  \CorrectChoice $\sum 1/n^2$
+  \choice $\sum (-1)^n$
+\end{choices}
+\question[5] Select every open subset of $\mathbb{R}$.
+\begin{checkboxes}
+  \CorrectChoice $(0,1)$
+  \choice $[0,1]$
+  \CorrectChoice $\emptyset$
+\end{checkboxes}
+\question[10] Prove that $\sqrt{2}$ is irrational.
+\begin{solutionorlines}[4cm]
+Suppose $\sqrt2=p/q$ in lowest terms; then $p^2=2q^2$, so both are even.
+\end{solutionorlines}
+\end{questions}
+\end{document}

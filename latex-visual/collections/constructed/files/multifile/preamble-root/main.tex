@@ -1,0 +1,9 @@
+% Constructs: root that only holds structure; preamble in its own file; macros in a second
+% file; sections that \input subsections; \input in preamble.
+\documentclass[11pt]{article}
+\input{tex/preamble}
+\begin{document}
+\input{tex/title}
+\input{sections/model}
+\input{sections/estimation}
+\end{document}

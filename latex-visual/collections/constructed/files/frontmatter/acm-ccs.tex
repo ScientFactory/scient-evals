@@ -1,0 +1,43 @@
+% Constructs: acmart acmsmall journal, two affiliations per author, \additionalaffiliation-free
+% \authornote, multiple \ccsdesc, \setcopyright, \acmJournal, \received, \acks.
+\documentclass[acmsmall,nonacm,screen]{acmart}
+\setcopyright{none}
+\acmJournal{TOCHI}
+\begin{document}
+\title[Reading on Small Screens]{Reading Scientific Papers on Small Screens: An Interview Study}
+\author{Ruta Kazlauskaite}
+\authornote{Both authors contributed equally.}
+\email{ruta@example.lt}
+\affiliation{\institution{Vilnius University}\country{Lithuania}}
+\affiliation{\institution{Design Research Cooperative}\country{Lithuania}}
+\author{Daniel Okonkwo}
+\authornotemark[1]
+\email{daniel@example.ng}
+\affiliation{\institution{University of Lagos}\city{Lagos}\country{Nigeria}}
+\begin{abstract}
+We interviewed 23 researchers who read on phones. They skim figures first, postpone equations
+and lose their place when references are not tappable.
+\end{abstract}
+\ccsdesc[500]{Human-centered computing~Empirical studies in HCI}
+\ccsdesc[300]{Information systems~Document representation}
+\keywords{mobile reading, scholarly documents, interviews}
+\received{12 January 2026}
+\received[accepted]{4 June 2026}
+\maketitle
+\section{Introduction}
+Reading on a commute is common, yet page layouts assume paper.
+\section{Method}
+Semi-structured interviews lasted 40 to 60 minutes. Two coders reached $\kappa = 0.82$.
+\section{Findings}
+\subsection{Figures first}
+\begin{quote}
+``I look at Figure 3 and decide if the rest is worth it.'' (P7)
+\end{quote}
+\subsection{Deferred equations}
+Participants marked equations for later, usually at a desk.
+\section{Design Implications}
+Reflow text, keep figures near their first mention and make every reference reversible.
+\begin{acks}
+We thank our participants.
+\end{acks}
+\end{document}

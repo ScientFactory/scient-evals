@@ -1,0 +1,14 @@
+\chapter{Results}\label{ch:results}
+\section{Thermal votes}
+Votes were fitted with an ordinal model,
+\begin{equation}
+\Pr(V_{ij}\le k) = \operatorname{logit}^{-1}\bigl(\theta_k - \beta T_{ij} - u_i\bigr).
+\end{equation}
+The neutral temperature was lower than \cref{eq:adaptive} predicts by $1.4$\,K.
+\section{Attention}
+Scores fell above $26\,^{\circ}$C, before most pupils reported being hot
+(\cref{fig:attention}; positions as in \cref{fig:plan}).
+\begin{figure}[h]
+\centering\includegraphics[width=0.6\linewidth]{figures/scores.png}
+\caption{Attention score by temperature band.}\label{fig:attention}
+\end{figure}

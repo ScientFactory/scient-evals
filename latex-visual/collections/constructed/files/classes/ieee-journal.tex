@@ -1,0 +1,60 @@
+% Constructs: IEEEtran journal, \thanks, \markboth, membership, IEEEkeywords, \appendices,
+% IEEEbiographynophoto, IEEEeqnarray, figure* spanning columns.
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,cite,tikz}
+\usetikzlibrary{positioning}
+\begin{document}
+\title{Robust Phase Estimation from Sparse Pilot Symbols}
+\author{Ahmed~Haddad,~\IEEEmembership{Member,~IEEE,}
+        and~Sofia~Marin,~\IEEEmembership{Senior~Member,~IEEE}%
+\thanks{Manuscript received April 3, 2026; revised August 19, 2026.}%
+\thanks{A. Haddad and S. Marin are with the Department of Telecommunications.}}
+\markboth{Journal of Signal Processing Letters,~Vol.~14, No.~8, August~2026}%
+{Haddad and Marin: Robust Phase Estimation}
+\maketitle
+\begin{abstract}
+We estimate carrier phase from pilots that occupy less than two percent of the frame and
+bound the mean-square error under Wiener phase noise.
+\end{abstract}
+\begin{IEEEkeywords}
+phase noise, pilot-aided estimation, Kalman smoothing.
+\end{IEEEkeywords}
+\section{Introduction}
+\IEEEPARstart{P}{hase} noise limits high-order modulation. Dense pilots cost throughput.
+\section{Signal Model}
+The received symbol is
+\begin{IEEEeqnarray}{rCl}
+  r_k &=& s_k e^{j\theta_k} + n_k, \label{eq:rx}\\
+  \theta_k &=& \theta_{k-1} + w_k, \qquad w_k\sim\mathcal{N}(0,\sigma_w^2). \IEEEyesnumber
+\end{IEEEeqnarray}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[box/.style={draw,rounded corners,minimum width=2.6cm,minimum height=8mm}]
+\node[box] (a) {Pilot extraction};
+\node[box,right=1cm of a.east,anchor=west] (b) {Forward filter};
+\node[box,right=1cm of b.east,anchor=west] (c) {Backward smoother};
+\node[box,right=1cm of c.east,anchor=west] (d) {De-rotation};
+\draw[->] (a) -- (b); \draw[->] (b) -- (c); \draw[->] (c) -- (d);
+\end{tikzpicture}
+\caption{Processing chain of the proposed estimator.}\label{fig:chain}
+\end{figure*}
+\section{Estimator}
+A forward Kalman filter followed by a backward pass gives the smoothed phase shown in
+Fig.~\ref{fig:chain}. The steady-state variance is
+\begin{equation}
+ P_\infty=\frac{-\sigma_w^2+\sqrt{\sigma_w^4+4\sigma_w^2\sigma_n^2}}{2}.
+\end{equation}
+\section{Conclusion}
+Smoothing recovers most of the loss caused by sparse pilots.
+\appendices
+\section{Derivation of the Bound}
+The bound follows from the Riccati recursion applied to~\eqref{eq:rx}.
+\section*{Acknowledgment}
+The authors thank the anonymous reviewers.
+\begin{IEEEbiographynophoto}{Ahmed Haddad}
+received the Ph.D. degree in electrical engineering in 2019.
+\end{IEEEbiographynophoto}
+\begin{IEEEbiographynophoto}{Sofia Marin}
+is a professor whose research concerns synchronisation.
+\end{IEEEbiographynophoto}
+\end{document}

@@ -1,0 +1,50 @@
+% Constructs: beamer, theme Berlin, \begin{frame}<presentation>, overprint, \item<2->,
+% \alert<3>, \visible, \alt, table with \alert inside a table, appendix, \againframe,
+% \note, \frametitle and \framesubtitle, TikZ with \onslide.
+\documentclass[xcolor=table]{beamer}
+\usetheme{Berlin}
+\usepackage{booktabs,tikz}
+\title{Randomisation in Clinical Trials}
+\author{Methods Unit}
+\date{}
+\begin{document}
+\frame{\titlepage}
+\section{Schemes}
+\begin{frame}[label=schemes]
+\frametitle{Three schemes}
+\framesubtitle{From simple to stratified}
+\begin{enumerate}
+  \item<1-> Simple randomisation
+  \item<2-> Permuted blocks \alert<3>{(predictable if block size is known)}
+  \item<3-> Stratified blocks
+\end{enumerate}
+\note{Mention allocation concealment here.}
+\end{frame}
+\begin{frame}{Allocation over time}
+\begin{tikzpicture}
+\draw[->] (0,0) -- (8,0) node[right]{patients};
+\draw[->] (0,-2) -- (0,2) node[above]{imbalance};
+\onslide<1->{\draw[thick] (0,0) -- (2,1) -- (4,0.3) -- (6,1.6) -- (8,1.1);}
+\onslide<2->{\draw[thick,red] (0,0) -- (1,.4) -- (2,0) -- (3,.4) -- (4,0) -- (8,0);}
+\end{tikzpicture}
+
+\visible<2->{Blocks bound the imbalance.}
+\end{frame}
+\begin{frame}{Comparison}
+\begin{tabular}{lcc}
+\toprule
+Scheme & Balance & Predictability\\
+\midrule
+Simple & poor & none\\
+\alert<2>{Blocks} & good & some\\
+Stratified & very good & some\\
+\bottomrule
+\end{tabular}
+\begin{overprint}
+\onslide<1>Which would you choose?
+\onslide<2>\alt<2>{Blocks, with random block sizes.}{Unsure.}
+\end{overprint}
+\end{frame}
+\appendix
+\againframe<3>{schemes}
+\end{document}

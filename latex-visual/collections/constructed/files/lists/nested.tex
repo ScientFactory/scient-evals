@@ -1,0 +1,58 @@
+% Constructs: itemize and enumerate nested four deep, mixed, description, \item[x] in
+% itemize, multi-paragraph items, display maths and tables inside items, comments between
+% items.
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{Lab onboarding}
+\begin{itemize}
+  \item Before your first day
+  % reminder: update the link each September
+  \begin{itemize}
+    \item Complete the safety course.
+    \item Request building access.
+    \begin{itemize}
+      \item Card office opens at nine.
+      \begin{itemize}
+        \item Bring photo identification.
+      \end{itemize}
+    \end{itemize}
+  \end{itemize}
+  % the next item is the important one
+  \item First week
+
+  Meet your supervisor and agree on a small first task. It should produce something you can
+  show within a month.
+
+  It need not be publishable.
+  \item[$\star$] Read the data management plan.
+  \item[] An item with an empty label.
+\end{itemize}
+\begin{enumerate}
+  \item Prepare the solution:
+    \[ c_1V_1 = c_2V_2 . \]
+  \item Label every tube.
+  \begin{enumerate}
+    \item Initials.
+    \item Date.
+    \begin{enumerate}
+      \item Use day-month-year.
+      \begin{enumerate}
+        \item Write the month as a word.
+      \end{enumerate}
+    \end{enumerate}
+  \end{enumerate}
+  \item Store as follows:
+
+  \begin{tabular}{ll} Buffers & $4^\circ$C\\ Enzymes & $-20^\circ$C \end{tabular}
+\end{enumerate}
+\begin{description}
+  \item[Bench] Your own space; keep it clear.
+  \item[Fume hood] Shared.
+  \begin{itemize}
+    \item Sash low.
+  \end{itemize}
+  \item[Cold room with a deliberately long label that wraps onto a second line of text]
+    Book it first.
+\end{description}
+\end{document}

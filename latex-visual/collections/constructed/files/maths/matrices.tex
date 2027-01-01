@@ -1,0 +1,49 @@
+% Constructs: matrix, pmatrix, bmatrix, Bmatrix, vmatrix, Vmatrix, smallmatrix, array with
+% rules and column specs, \dots variants, \underbrace/\overbrace, block matrices,
+% \left( \right), \bm, \mathbf, \boldsymbol.
+\documentclass{article}
+\usepackage{amsmath,amssymb,bm}
+\begin{document}
+\section{Delimiters}
+\[
+\begin{matrix}a&b\\c&d\end{matrix}\quad
+\begin{pmatrix}a&b\\c&d\end{pmatrix}\quad
+\begin{bmatrix}a&b\\c&d\end{bmatrix}\quad
+\begin{Bmatrix}a&b\\c&d\end{Bmatrix}\quad
+\begin{vmatrix}a&b\\c&d\end{vmatrix}\quad
+\begin{Vmatrix}a&b\\c&d\end{Vmatrix}
+\]
+Inline we write $\bigl(\begin{smallmatrix}1&0\\0&1\end{smallmatrix}\bigr)$.
+\section{Large matrices}
+The Vandermonde matrix is
+\begin{equation}
+V = \begin{bmatrix}
+1 & x_1 & x_1^2 & \cdots & x_1^{n-1}\\
+1 & x_2 & x_2^2 & \cdots & x_2^{n-1}\\
+\vdots & \vdots & \vdots & \ddots & \vdots\\
+1 & x_n & x_n^2 & \cdots & x_n^{n-1}
+\end{bmatrix}, \qquad \det V = \prod_{i<j}(x_j-x_i).
+\end{equation}
+An augmented system with a rule:
+\[
+\left[\begin{array}{ccc|c}
+2 & 1 & -1 & 8\\
+-3 & -1 & 2 & -11\\
+\hline
+-2 & 1 & 2 & -3
+\end{array}\right]
+\]
+\section{Blocks and braces}
+\[
+\bm{M} = \left(\begin{array}{c|c}
+\mathbf{A} & \mathbf{B}\\ \hline \mathbf{0} & \mathbf{D}
+\end{array}\right), \qquad
+\underbrace{1+1+\dots+1}_{n\text{ times}} = n, \qquad
+\overbrace{\boldsymbol{\alpha}+\boldsymbol{\beta}}^{\text{sum}} .
+\]
+For Gaussian vectors $\bm{x}\sim\mathcal{N}(\bm{\mu},\bm{\Sigma})$ the density is
+\[
+p(\bm{x}) = \frac{1}{\sqrt{(2\pi)^k\det\bm{\Sigma}}}
+\exp\left(-\tfrac12(\bm{x}-\bm{\mu})^{\mathsf T}\bm{\Sigma}^{-1}(\bm{x}-\bm{\mu})\right).
+\]
+\end{document}

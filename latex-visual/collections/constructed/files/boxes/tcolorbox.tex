@@ -1,0 +1,32 @@
+% Constructs: tcolorbox with options and title, \newtcolorbox with arguments, breakable,
+% \tcbox inline, lower part with \tcblower.
+\documentclass{article}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath}
+\newtcolorbox{keypoint}[1][]{colback=blue!5,colframe=blue!60!black,title={Key point},#1}
+\newtcolorbox{question}[2]{colback=white,title={Question #1: #2}}
+\begin{document}
+\section{Dosing}
+\begin{tcolorbox}[title=Before you start,colback=yellow!10]
+Check renal function. The dose below assumes creatinine clearance above 60\,mL/min.
+\end{tcolorbox}
+\begin{keypoint}
+Loading dose depends on volume of distribution; maintenance dose depends on clearance.
+\begin{equation}
+D_L = \frac{V_d\, C_{\text{target}}}{F}
+\end{equation}
+\end{keypoint}
+\begin{question}{1}{Half-life}
+What is $t_{1/2}$ when $V_d=40$\,L and $\mathrm{CL}=5$\,L/h?
+\tcblower
+$t_{1/2}=0.693\,V_d/\mathrm{CL}\approx 5.5$\,h.
+\end{question}
+Press \tcbox[on line,size=small]{Ctrl} to continue.
+\begin{keypoint}[breakable,title={Worked example}]
+\begin{itemize}
+\item Target trough of 15\,mg/L.
+\item Interval of 12 hours.
+\item Recheck after the fourth dose.
+\end{itemize}
+\end{keypoint}
+\end{document}

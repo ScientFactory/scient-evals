@@ -1,0 +1,124 @@
+% Constructs: CONSORT-style trial report: structured abstract, \section*, TikZ flow chart,
+% baseline table with multirow groups and footnotes, adverse events longtable, siunitx,
+% confidence intervals in maths, lineno, natbib numeric, declarations.
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,booktabs,multirow,longtable,siunitx,tikz,lineno,threeparttable}
+\usepackage[numbers,super,sort&compress]{natbib}
+\usetikzlibrary{positioning}
+\title{Early Mobilisation after Hip Fracture Surgery: A Multicentre Randomised Trial}
+\author{R. Amara, J. Keller, P. Nandakumar and the HIP-MOVE Investigators\thanks{Trial
+registration: ISRCTN00000000 (fictitious, for testing).}}
+\date{}
+\begin{document}
+\maketitle
+\linenumbers
+\section*{Abstract}
+\textbf{Background:} The value of mobilisation within 24 hours of surgery remains debated.
+\textbf{Methods:} We randomly assigned 412 patients aged \qty{65}{years} or older to early or
+standard mobilisation. The primary outcome was the Cumulated Ambulation Score on day 3.
+\textbf{Results:} The mean difference was 0.71 points (95\% CI 0.34 to 1.08; $P<0.001$).
+\textbf{Conclusions:} Early mobilisation improved short-term ambulation without more falls.
+
+\section{Introduction}
+Hip fracture is followed by rapid loss of muscle mass and function.\citep{kristensen,handoll}
+Guidelines recommend early mobilisation, but the evidence is largely observational.
+
+\section{Methods}
+\subsection{Design and participants}
+This open-label, parallel-group trial was run in six hospitals. Patients were eligible if they
+had walked independently before the fracture.
+\subsection{Randomisation}
+Allocation used permuted blocks of random size, stratified by centre and fracture type.
+\subsection{Statistical analysis}
+With $\alpha=0.05$ and power \qty{90}{\percent}, detecting a difference of 0.5 points with
+a standard deviation of 1.5 required
+\begin{equation*}
+n = \frac{2\sigma^2 (z_{1-\alpha/2}+z_{1-\beta})^2}{\Delta^2} \approx 190
+\end{equation*}
+per group. The primary analysis was by intention to treat with a linear mixed model,
+$y_{ij} = \beta_0 + \beta_1 T_{ij} + u_j + e_{ij}$.
+
+\section{Results}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[b/.style={draw,align=center,text width=4.2cm,font=\small}]
+\node[b] (a) {Screened (n = 688)};
+\node[b,below=6mm of a] (r) {Randomised (n = 412)};
+\node[b,right=5mm of a] (x) {Excluded (n = 276)};
+\node[b,below left=8mm and -1.8cm of r] (e) {Early (n = 207)\\ analysed 204};
+\node[b,below right=8mm and -1.8cm of r] (s) {Standard (n = 205)\\ analysed 201};
+\draw[->] (a)--(r); \draw[->] (a)--(x); \draw[->] (r)-|(e); \draw[->] (r)-|(s);
+\end{tikzpicture}
+\caption{Flow of participants.}\label{fig:flow}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\begin{threeparttable}
+\caption{Baseline characteristics.}\label{tab:base}
+\begin{tabular}{llcc}
+\toprule
+\multicolumn{2}{l}{Characteristic} & Early (n=207) & Standard (n=205)\\
+\midrule
+\multicolumn{2}{l}{Age, years, mean (SD)} & 81.4 (7.2) & 81.9 (7.5)\\
+\multicolumn{2}{l}{Female, n (\%)} & 148 (71.5) & 143 (69.8)\\
+\multirow{3}{*}{ASA class\tnote{a}} & I--II & 74 & 70\\
+ & III & 112 & 115\\
+ & IV & 21 & 20\\
+\multirow{2}{*}{Fracture} & Femoral neck & 118 & 116\\
+ & Trochanteric & 89 & 89\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item[a] American Society of Anesthesiologists physical status.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+The primary outcome favoured early mobilisation (Table~\ref{tab:outcomes};
+participant flow in Figure~\ref{fig:flow}).
+\begin{table}[htbp]
+\centering
+\caption{Outcomes.}\label{tab:outcomes}
+\begin{tabular}{lccc}
+\toprule
+Outcome & Early & Standard & Difference (95\% CI)\\
+\midrule
+\textit{Primary} & & & \\
+\quad CAS day 3, mean & 4.12 & 3.41 & 0.71 (0.34 to 1.08)\\
+\textit{Secondary} & & & \\
+\quad Length of stay, days & 8.9 & 9.6 & $-0.7$ ($-1.5$ to 0.1)\\
+\quad 30-day mortality, \% & 4.9 & 5.4 & $-0.5$ ($-4.8$ to 3.8)\\
+\quad Delirium, \% & 17.2 & 22.4 & $-5.2$ ($-12.9$ to 2.5)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{longtable}{lcc}
+\caption{Adverse events by group.}\\
+\toprule Event & Early & Standard\\ \midrule \endfirsthead
+\toprule Event & Early & Standard\\ \midrule \endhead
+\bottomrule \endlastfoot
+Fall during mobilisation & 3 & 2\\
+Wound infection & 6 & 7\\
+Pneumonia & 11 & 15\\
+Urinary tract infection & 19 & 23\\
+Deep vein thrombosis & 2 & 4\\
+Reoperation & 5 & 5\\
+\end{longtable}
+
+\section{Discussion}
+Early mobilisation produced a difference above the prespecified minimal important change of
+0.5 points. Staff and patients could not be blinded, which is the main limitation.
+
+\section*{Declarations}
+\textbf{Ethics:} approved by the regional committee. \textbf{Funding:} none.
+\textbf{Data availability:} on reasonable request.
+\begin{thebibliography}{2}
+\bibitem{kristensen} M.T. Kristensen et al. Validation of the Cumulated Ambulation Score.
+\emph{Physiotherapy} 2009.
+\bibitem{handoll} H.H. Handoll et al. Interventions for improving mobility after hip
+fracture surgery in adults. \emph{Cochrane Database Syst Rev} 2011.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,6 @@
+\chapter{Running mean temperature}
+The exponentially weighted running mean is
+\begin{align}
+\overline{\Ta}^{(n)} &= (1-\alpha)\sum_{k=1}^{\infty}\alpha^{k-1}\Ta^{(n-k)}\\
+ &= (1-\alpha)\Ta^{(n-1)} + \alpha\,\overline{\Ta}^{(n-1)} .
+\end{align}

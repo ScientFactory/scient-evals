@@ -1,0 +1,28 @@
+% Constructs: xeCJK, Chinese and Japanese and Korean text mixed with English and maths,
+% section titles in CJK, table.
+\documentclass{article}
+\usepackage{amsmath,booktabs}
+\usepackage{xeCJK}
+\providecommand{\texorpdfstring}[2]{#1}
+\setCJKmainfont{Songti SC}
+\newCJKfontfamily\jafont{Hiragino Mincho ProN}
+\newCJKfontfamily\kofont{AppleMyungjo}
+\title{城市热岛效应的观测研究}
+\author{王伟 \and 佐藤花子}
+\begin{document}
+\maketitle
+\begin{abstract}
+本文利用四十个气象站的数据分析城市热岛强度 $\Delta T = T_{u} - T_{r}$ 的季节变化。
+夜间的热岛强度明显高于白天。
+\end{abstract}
+\section{研究方法}
+我们采用线性回归模型（linear regression）估计人口密度的影响。
+\section{日本語の要約}
+{\jafont 都市の気温は夜間に郊外より高くなる。冬季にこの差は最も大きい。}
+\section{\texorpdfstring{\kofont 요약}{}}
+{\kofont 도시의 야간 기온은 주변 지역보다 높다.}
+\begin{table}[h]\centering
+\begin{tabular}{lcc}\toprule 季节 & 白天 & 夜间\\ \midrule 夏季 & 1.1 & 2.8\\ 冬季 & 0.6 & 3.4\\ \bottomrule\end{tabular}
+\caption{热岛强度（摄氏度）}
+\end{table}
+\end{document}

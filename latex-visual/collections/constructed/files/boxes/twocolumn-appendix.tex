@@ -1,0 +1,33 @@
+% Constructs: \twocolumn with full-width title block via \twocolumn[...], \onecolumn
+% appendix, \balance-free layout, \appendix with lettered sections and equations.
+\documentclass[10pt]{article}
+\usepackage{amsmath}
+\numberwithin{equation}{section}
+\begin{document}
+\twocolumn[{%
+\begin{center}
+{\LARGE\bfseries Heat Flow Through Layered Walls}\\[1ex]
+{\large K. Berg}\\[2ex]
+\begin{minipage}{0.8\textwidth}\small
+We review the series resistance model and state when it fails.
+\end{minipage}
+\end{center}
+\vspace{2ex}}]
+\section{Series model}
+For layers of thickness $d_i$ and conductivity $k_i$,
+\begin{equation}
+R = \sum_i \frac{d_i}{k_i}, \qquad q = \frac{\Delta T}{R}.
+\end{equation}
+The model assumes one-dimensional flow.
+\section{When it fails}
+Metal ties create thermal bridges, and moisture changes $k_i$ over the seasons.
+\onecolumn
+\appendix
+\section{Derivation}
+In steady state the flux is constant across every interface:
+\begin{equation}
+q = k_i\,\frac{T_{i-1}-T_i}{d_i}.
+\end{equation}
+\section{Values}
+Brick: $k=0.77$; mineral wool: $k=0.035$ (W\,m$^{-1}$K$^{-1}$).
+\end{document}

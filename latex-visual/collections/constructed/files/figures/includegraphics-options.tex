@@ -1,0 +1,35 @@
+% Constructs: \includegraphics with width, height, scale, angle, trim+clip, keepaspectratio,
+% \graphicspath, \caption[short]{long}, \label, placement [htbp!], \listoffigures, figure*.
+\documentclass[twocolumn]{article}
+\usepackage{graphicx}
+\graphicspath{{img/}}
+\begin{document}
+\listoffigures
+\section{Raw output}
+Figure~\ref{fig:grad} shows the calibration target used on the first day.
+\begin{figure}[htbp!]
+  \centering
+  \includegraphics[width=\columnwidth]{gradient.png}
+  \caption[Calibration gradient]{Calibration gradient: red increases to the right and green
+  downwards. The blue channel is held constant.}
+  \label{fig:grad}
+\end{figure}
+\begin{figure}[t]
+  \centering
+  \includegraphics[height=3cm,angle=15]{rings}
+  \includegraphics[scale=0.3,trim=20 20 20 20,clip]{rings.png}
+  \caption{Left, rotated; right, scaled and cropped.}
+\end{figure}
+We quantified ring spacing from radial profiles and found no dependence on angle, which
+rules out astigmatism in the objective.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.45\textwidth,height=4cm,keepaspectratio]{bars.png}\hfill
+  \includegraphics[width=0.45\textwidth]{noise.png}
+  \caption[Counts and noise]{Left: counts per bin. Right: an example of the structured noise
+  removed by background subtraction.}
+  \label{fig:wide}
+\end{figure*}
+\section{Discussion}
+See Figure~\ref{fig:wide} for the wide layout.
+\end{document}

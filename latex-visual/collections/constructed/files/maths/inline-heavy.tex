@@ -1,0 +1,22 @@
+% Constructs: dense inline maths with $ $ and \( \), maths in section titles and footnotes,
+% \ensuremath macro used in text and maths, \text inside maths, \mbox, primes, accents.
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\providecommand{\texorpdfstring}[2]{#1}
+\newcommand{\Rn}{\ensuremath{\mathbb{R}^n}}
+\newcommand{\eps}{\varepsilon}
+\begin{document}
+\section{Continuity on \Rn{} and \texorpdfstring{$L^p$}{Lp}}
+Let \( f\colon \Rn\to\mathbb{R} \). We say $f$ is continuous at $x$ if for every $\eps>0$
+there is $\delta>0$ such that $\lvert f(x')-f(x)\rvert<\eps$ whenever $\|x'-x\|<\delta$.
+For \(x,y\in\Rn\) write $x\cdot y=\sum_i x_i y_i$, $\bar{x}=\frac1n\sum x_i$,
+$\hat{y}$, $\tilde{z}$, $\vec{v}$, $\dot{q}$, $\ddot{q}$, $f'(x)$, $f''(x)$.\footnote{Here
+$\sum_i$ runs over $i\in\{1,\dots,n\}$, so $x\cdot x=\|x\|^2\ge 0$.}
+The condition number $\kappa(A)=\sigma_{\max}/\sigma_{\min}$ is $\ge 1$; a value such as
+$10^{8}$ means roughly eight lost digits. Prices such as \$5 and \$10 are not maths.
+\subsection{Why $p\ge1$?}
+For $0<p<1$ the map $x\mapsto(\sum|x_i|^p)^{1/p}$ is \emph{not} a norm: take $x=(1,0)$,
+$y=(0,1)$ and note $2^{1/p}>2$. Text inside maths: $x_{\text{max}}$, $\mbox{if } x>0$,
+$a \equiv b \pmod{m}$, $\lim_{h\to0}\frac{f(x+h)-f(x)}{h}$, $\int_0^\infty e^{-x^2}\,dx
+= \sqrt{\pi}/2$.
+\end{document}

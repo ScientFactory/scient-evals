@@ -1,0 +1,31 @@
+% Constructs: listings lstlisting with language/caption/label/options, \lstset,
+% \lstinline, \lstdefinestyle, line numbers, escapeinside, \lstinputlisting.
+\documentclass{article}
+\usepackage{listings,xcolor,amsmath}
+\lstdefinestyle{mine}{basicstyle=\ttfamily\small,numbers=left,numberstyle=\tiny,
+  keywordstyle=\color{blue},commentstyle=\color{gray},frame=single,breaklines=true}
+\lstset{style=mine}
+\begin{document}
+\section{Implementation}
+The bootstrap in Listing~\ref{lst:boot} resamples with replacement. The call
+\lstinline|np.random.default_rng(0)| fixes the seed, and \lstinline{a_b % 2} is literal.
+\begin{lstlisting}[language=Python,caption={Percentile bootstrap.},label=lst:boot]
+import numpy as np
+
+def bootstrap_ci(x, n=10_000, alpha=0.05):
+    rng = np.random.default_rng(0)   # fixed seed
+    means = [rng.choice(x, len(x)).mean() for _ in range(n)]
+    return np.quantile(means, [alpha/2, 1 - alpha/2])  # (*@$\hat q$@*)
+\end{lstlisting}
+\begin{lstlisting}[language=R,numbers=none]
+fit <- lm(y ~ x1 + x2, data = d)  # 50% of rows held out
+summary(fit)$coefficients
+\end{lstlisting}
+\begin{lstlisting}[language=C,escapeinside={(*@}{@*)},firstnumber=10]
+for (int i = 0; i < n; ++i) {   /* O(n) */
+    sum += a[i] * b[i];         (*@\label{ln:dot}@*)
+}
+\end{lstlisting}
+Line~\ref{ln:dot} is the hot spot. The settings file is included verbatim:
+\lstinputlisting[language={},firstline=1,lastline=4]{settings.cfg}
+\end{document}

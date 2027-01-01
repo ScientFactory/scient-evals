@@ -1,0 +1,23 @@
+% Constructs: manual thebibliography with optional labels, \cite with multiple keys and
+% notes, \nocite, \newblock, \emph and \url inside entries.
+\documentclass{article}
+\usepackage{url}
+\begin{document}
+\section{A short history}
+The least squares method was published by Legendre~\cite{legendre} and justified
+probabilistically by Gauss~\cite[Sect.~177]{gauss}. Both claims of priority are discussed
+in~\cite{stigler,legendre,gauss}.
+\nocite{extra}
+\begin{thebibliography}{Stig81}
+\bibitem[Leg05]{legendre} A.-M. Legendre.
+\newblock \emph{Nouvelles m\'ethodes pour la d\'etermination des orbites des com\`etes}.
+\newblock Paris, 1805.
+\bibitem[Gau09]{gauss} C.~F. Gau\ss.
+\newblock \emph{Theoria motus corporum coelestium}.
+\newblock Hamburg, 1809.
+\bibitem[Stig81]{stigler} S.~M. Stigler.
+\newblock Gauss and the invention of least squares.
+\newblock \emph{Ann. Statist.}, 9(3):465--474, 1981.
+\bibitem{extra} Online archive. \url{https://example.org/archive?q=least%20squares#top}
+\end{thebibliography}
+\end{document}

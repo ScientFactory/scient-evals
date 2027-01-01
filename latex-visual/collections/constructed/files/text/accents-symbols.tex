@@ -1,0 +1,24 @@
+% Constructs: accent commands (\'e, \`a, \^o, \"u, \~n, \c c, \v s, \H o, \r a), ligatures
+% \ae{} \oe \o \ss \l, ties ~, dashes -- ---, TeX quotes, escaped specials \% \& \# \$ \_
+% \{ \}, \textbackslash, \ldots, \S \P \dag \copyright, \LaTeX, control space, \,.
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\begin{document}
+\section{Names and places}
+The panel included Andr\'e Lef\`evre, J\^ome Qu\'ebec, J\"urgen M\"uller, I\~naki Pe\~na,
+Fran\c{c}ois Gar\c con, Anton\'{\i}n Dvo\v{r}\'ak, Erd\H{o}s P\'al, {\AA}ngstr\"om,
+S{\o}ren Kierkeg{\aa}rd, Jos\'{e} Nu\~{n}ez, Stra\ss e, {\L}\'od\'z, \OE uvres and the
+\ae{}gis of the \oe{}uvre. Also \={a}, \.{z}, \d{s}, \b{k}, \u{g}, \t{oo}.
+\section{Punctuation}
+``Double quotes'' and `single quotes', nested ``\,`like this'\,''. A hyphen-ated word, a
+range 12--18, and a dash---used like this---in running text. Figure~3, Dr.\ Smith, e.g.\
+this; NASA\@. A new sentence. Ellipsis\ldots\ done. Non-breaking 5~mg, thin 5\,mg.
+\section{Specials}
+50\% of R\&D costs \#1: \$20, a\_b, \{braces\}, \textbackslash{}command, \textasciitilde,
+\textasciicircum, \textless, \textgreater, \textbar. \S 4, \P 2, \dag, \ddag, \copyright\
+2026, \pounds 5, \textregistered, \texttrademark, \textdegree C. Typeset in \LaTeX{} and
+\TeX. \verb|~/data/%run#1|
+\hyphenation{neuro-imag-ing}
+Manual breaks: electro\-encephalo\-graphy,\linebreak[1] and a forced\\
+line break with\newline another.
+\end{document}

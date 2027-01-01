@@ -1,0 +1,36 @@
+% Constructs: article with \newenvironment{keywords}, email/ORCID commands defined in the
+% preamble, \footnote on the title page, abstract with display maths and two citations.
+\documentclass{article}
+\usepackage{amsmath,amssymb,url,cite}
+\newenvironment{keywords}{\par\small\noindent\textbf{Keywords:} }{\par}
+\newcommand{\email}[1]{\texttt{\small #1}}
+\newcommand{\orcid}[1]{\textsuperscript{\tiny ORCID #1}}
+\title{Sharp Thresholds in Random Intersection Graphs}
+\author{Aigerim Sultanova\orcid{0000-0003-1613-5981}\\ \email{asultanova@example.kz}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+For the random intersection graph $G(n,m,p)$ with $m=\lfloor n^{\alpha}\rfloor$ we locate
+the connectivity threshold. Writing $p^\ast$ for the critical probability,
+\begin{equation*}
+  p^\ast = \begin{cases}
+     \dfrac{\log n}{m}, & \alpha \le 1,\\[1ex]
+     \sqrt{\dfrac{\log n}{nm}}, & \alpha > 1,
+  \end{cases}
+\end{equation*}
+extending results of \cite{fill2000,singer1995}.\footnote{A preliminary version used a
+second-moment argument.}
+\end{abstract}
+\begin{keywords}
+random graphs, sharp thresholds, connectivity
+\end{keywords}
+\section{Introduction}
+Each vertex chooses a random subset of $[m]$, and two vertices are adjacent when their
+subsets meet.
+\begin{thebibliography}{2}
+\bibitem{fill2000} J. A. Fill, E. R. Scheinerman, K. B. Singer-Cohen, Random intersection
+graphs when $m=\omega(n)$, Random Structures Algorithms 16 (2000).
+\bibitem{singer1995} K. B. Singer, Random intersection graphs, PhD thesis, 1995.
+\end{thebibliography}
+\end{document}

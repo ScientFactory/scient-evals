@@ -1,0 +1,42 @@
+% Constructs: booktabs (\toprule, \cmidrule(lr), \addlinespace, \midrule[..]), multirow,
+% multicolumn, \multicolumn in header only, row spacing \\[2pt], math in cells.
+\documentclass{article}
+\usepackage{booktabs,multirow,amsmath}
+\begin{document}
+\section{Benchmark results}
+Table~\ref{tab:bench} reports accuracy on three datasets; bold marks the best.
+\begin{table}[htbp]
+\centering
+\caption{Accuracy (\%) by model and dataset, mean $\pm$ s.d.\ over five seeds.}
+\label{tab:bench}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\multirow{2}{*}{Family} & \multirow{2}{*}{Model} & \multicolumn{3}{c}{Dataset}\\
+\cmidrule(lr){3-5}
+ & & Easy & Medium & Hard \\
+\midrule
+\multirow{2}{*}{Linear} & Ridge & $81.2\pm0.3$ & $64.0\pm0.5$ & $40.1\pm0.9$\\
+ & Logistic & $82.0\pm0.2$ & $65.3\pm0.4$ & $41.7\pm1.1$\\
+\addlinespace
+\multirow{3}{*}{Neural} & MLP & $90.4\pm0.4$ & $74.8\pm0.6$ & $50.2\pm1.3$\\
+ & CNN & $\mathbf{95.1\pm0.1}$ & $80.9\pm0.3$ & $58.8\pm0.8$\\
+ & Transformer & $94.7\pm0.2$ & $\mathbf{83.5\pm0.2}$ & $\mathbf{63.0\pm0.7}$\\
+\midrule[\heavyrulewidth]
+\multicolumn{2}{l}{Human raters} & 98.0 & 93.1 & 81.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+\section{A table with vertical rules}
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|r|}
+\hline
+\multicolumn{3}{|c|}{\bfseries Inventory}\\ \hline\hline
+Item & Qty & Price \\ \hline
+Flask 250\,ml & 40 & 3.20 \\[2pt]
+Stir bar & 120 & 0.45 \\ \cline{2-3}
+Total & \multicolumn{2}{r|}{182.00}\\ \hline
+\end{tabular}
+\caption{Old-style ruled table with the caption below.}
+\end{table}
+\end{document}

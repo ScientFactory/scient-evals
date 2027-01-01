@@ -1,0 +1,58 @@
+% Constructs: threeparttable with tablenotes, \tnote, table footnotes via minipage and
+% \footnotemark/\footnotetext, caption above.
+\documentclass{article}
+\usepackage{booktabs,threeparttable,amsmath}
+\begin{document}
+\section{Regression estimates}
+\begin{table}[ht]
+\centering
+\begin{threeparttable}
+\caption{Effect of class size on test scores}\label{tab:reg}
+\begin{tabular}{lccc}
+\toprule
+ & (1) & (2) & (3)\\
+\midrule
+Class size & $-0.031$\tnote{**} & $-0.024$\tnote{*} & $-0.019$\\
+ & (0.010) & (0.011) & (0.012)\\
+Prior score\tnote{a} & & 0.612\tnote{***} & 0.598\tnote{***}\\
+ & & (0.021) & (0.022)\\
+\midrule
+School fixed effects & No & No & Yes\\
+Observations & 5,786 & 5,786 & 5,786\\
+$R^2$ & 0.012 & 0.381 & 0.442\\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]\footnotesize
+\item Standard errors clustered by classroom in parentheses.
+\item[a] Standardised to mean zero and unit variance.
+\item[*] $p<0.05$; \item[**] $p<0.01$; \item[***] $p<0.001$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+\begin{table}[ht]
+\centering
+\caption{Footnotes inside a minipage.}
+\begin{minipage}{0.7\linewidth}\centering
+\begin{tabular}{ll}
+\toprule
+Cohort\footnote{Cohorts are defined by entry year.} & Size\\
+\midrule
+2019 & 1\,204\\
+2020 & 988\footnote{Enrolment was disrupted.}\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+\begin{table}[ht]
+\centering
+\caption{Footnote mark and text split.}
+\begin{tabular}{lr}
+\toprule
+Source & Records\\
+\midrule
+Registry\footnotemark & 412\\
+\bottomrule
+\end{tabular}
+\end{table}
+\footnotetext{National patient registry, extracted May 2026.}
+\end{document}

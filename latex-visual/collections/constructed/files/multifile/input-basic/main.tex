@@ -1,0 +1,16 @@
+% Constructs: multi-file article; \input with and without .tex, a chapter file without a
+% trailing newline, a commented-out \input, shared bibliography.
+\documentclass{article}
+\usepackage{amsmath,booktabs}
+\begin{document}
+\title{Pollinator Visits Along an Elevation Gradient}
+\author{S. Quispe}
+\maketitle
+\input{sections/introduction}
+\input{sections/methods.tex}
+\input{sections/results}
+% \input{sections/old-results}
+\input sections/discussion
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

@@ -1,0 +1,23 @@
+% Constructs: the same file \input twice (reusable table row block and disclaimer), macro
+% parameters set before each inclusion, \input inside tabular.
+\documentclass{article}
+\usepackage{booktabs}
+\newcommand{\armname}{}
+\begin{document}
+\section{Arm A}
+\renewcommand{\armname}{Arm A}
+\input{disclaimer}
+\section{Arm B}
+\renewcommand{\armname}{Arm B}
+\input{disclaimer}
+\section{Both}
+\begin{tabular}{lr}
+\toprule
+Item & Count\\
+\midrule
+\input{rows}
+\input{rows}
+Total & 71\\
+\bottomrule
+\end{tabular}
+\end{document}

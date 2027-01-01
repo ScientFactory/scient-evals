@@ -1,0 +1,14 @@
+% Constructs: subfiles package; each chapter is compilable alone; \subfix for figure paths.
+\documentclass{book}
+\usepackage{subfiles,graphicx,amsmath}
+\graphicspath{{figures/}{../figures/}}
+\begin{document}
+\frontmatter
+\title{Practical Signal Processing}
+\author{T. Lind}
+\maketitle
+\tableofcontents
+\mainmatter
+\subfile{chapters/sampling}
+\subfile{chapters/filtering}
+\end{document}

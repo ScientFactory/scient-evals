@@ -1,0 +1,28 @@
+% Constructs: mdframed with options, \newmdtheoremenv, framed, shaded, leftbar, \fbox,
+% \parbox, \colorbox, \fcolorbox.
+\documentclass{article}
+\usepackage{xcolor,mdframed,framed,amsmath,amsthm}
+\newmdtheoremenv[linecolor=gray,linewidth=1pt]{principle}{Principle}
+\definecolor{shadecolor}{gray}{0.92}
+\begin{document}
+\section{Rules of thumb}
+\begin{mdframed}[backgroundcolor=green!7,roundcorner=4pt]
+Report the effect size before the $p$-value.
+\end{mdframed}
+\begin{principle}[Parsimony]
+Prefer the simpler model when predictive performance is indistinguishable.
+\end{principle}
+\begin{framed}
+A framed remark that spans the text width and contains a display:
+\[ \mathrm{AIC} = 2k - 2\ln\hat L. \]
+\end{framed}
+\begin{shaded}
+Shaded text for asides.
+\end{shaded}
+\begin{leftbar}
+A quotation marked with a bar in the margin.
+\end{leftbar}
+\noindent\fbox{\parbox{0.9\linewidth}{Boxed paragraph inside a parbox.}}
+
+\noindent\colorbox{yellow}{highlighted} and \fcolorbox{red}{white}{framed in red}.
+\end{document}

@@ -1,0 +1,31 @@
+% Constructs: algorithmicx/algpseudocode: \Procedure, \Function, \Require, \Ensure,
+% \Comment, \Repeat/\Until, \ElsIf, line labels, algorithm float.
+\documentclass{article}
+\usepackage{amsmath,algorithm,algpseudocode}
+\begin{document}
+\begin{algorithm}
+\caption{Gradient descent with backtracking}\label{alg:gd}
+\begin{algorithmic}[1]
+\Require differentiable $f$, start $x_0$, $\beta\in(0,1)$, tolerance $\epsilon$
+\Ensure approximate stationary point $x$
+\Procedure{Descend}{$f, x_0$}
+  \State $x\gets x_0$
+  \Repeat
+    \State $t\gets 1$
+    \While{$f(x-t\nabla f(x)) > f(x)-\frac t2\|\nabla f(x)\|^2$} \Comment{Armijo}
+      \State $t\gets\beta t$ \label{ln:shrink}
+    \EndWhile
+    \State $x\gets x-t\nabla f(x)$
+  \Until{$\|\nabla f(x)\|<\epsilon$}
+  \State \Return $x$
+\EndProcedure
+\Function{Sign}{$a$}
+  \If{$a>0$} \State \Return $1$
+  \ElsIf{$a<0$} \State \Return $-1$
+  \Else \State \Return $0$
+  \EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+Line~\ref{ln:shrink} of Algorithm~\ref{alg:gd} runs a bounded number of times.
+\end{document}

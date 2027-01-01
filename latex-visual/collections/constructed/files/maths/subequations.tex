@@ -1,0 +1,34 @@
+% Constructs: subequations with labels, \numberwithin, \allowdisplaybreaks, \shortintertext
+% (mathtools), starred and unstarred align, \eqref to parent and child.
+\documentclass{article}
+\usepackage{amsmath,mathtools}
+\numberwithin{equation}{section}
+\allowdisplaybreaks
+\begin{document}
+\section{Lotka--Volterra}
+The predator--prey system is
+\begin{subequations}\label{eq:lv}
+\begin{align}
+\dot{x} &= \alpha x - \beta x y, \label{eq:prey}\\
+\dot{y} &= \delta x y - \gamma y. \label{eq:pred}
+\end{align}
+\end{subequations}
+System~\eqref{eq:lv} has a conserved quantity. Dividing \eqref{eq:pred} by \eqref{eq:prey},
+\begin{align*}
+\frac{dy}{dx} &= \frac{y(\delta x-\gamma)}{x(\alpha-\beta y)}
+\shortintertext{and separating variables,}
+\frac{\alpha-\beta y}{y}\,dy &= \frac{\delta x-\gamma}{x}\,dx .
+\end{align*}
+Integration yields
+\begin{equation}\label{eq:H}
+H(x,y) = \delta x - \gamma\ln x + \beta y - \alpha\ln y .
+\end{equation}
+\section{Linearisation}
+Near the fixed point $(\gamma/\delta,\alpha/\beta)$ we have
+\begin{equation}
+\frac{d}{dt}\begin{pmatrix}u\\v\end{pmatrix}
+= \begin{pmatrix}0 & -\beta\gamma/\delta\\ \delta\alpha/\beta & 0\end{pmatrix}
+\begin{pmatrix}u\\v\end{pmatrix}.
+\end{equation}
+The eigenvalues $\pm i\sqrt{\alpha\gamma}$ give closed orbits, consistent with~\eqref{eq:H}.
+\end{document}

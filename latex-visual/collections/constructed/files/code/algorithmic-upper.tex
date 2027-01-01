@@ -1,0 +1,23 @@
+% Constructs: the older uppercase algorithmic package: \STATE, \FOR, \IF, \ELSE, \WHILE,
+% \REQUIRE, \ENSURE, \RETURN, \COMMENT.
+\documentclass{article}
+\usepackage{algorithm,algorithmic,amsmath}
+\begin{document}
+\begin{algorithm}
+\caption{Reservoir sampling}
+\begin{algorithmic}[1]
+\REQUIRE stream $s_1,s_2,\dots$, size $k$
+\ENSURE uniform sample $R$
+\STATE $R\leftarrow (s_1,\dots,s_k)$
+\FOR{$i=k+1,k+2,\dots$}
+  \STATE draw $j$ uniformly from $\{1,\dots,i\}$ \COMMENT{one draw per item}
+  \IF{$j\le k$}
+    \STATE $R_j\leftarrow s_i$
+  \ELSE
+    \STATE discard $s_i$
+  \ENDIF
+\ENDFOR
+\RETURN $R$
+\end{algorithmic}
+\end{algorithm}
+\end{document}

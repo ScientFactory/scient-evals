@@ -1,0 +1,39 @@
+% Constructs: \label/\ref on sections, equations, figures, tables, enumerate items and
+% theorems; \eqref, \autoref, \nameref, \pageref, varioref (\vref, \vpageref), hyperref
+% \hyperref[..]{..}, forward references.
+\documentclass{article}
+\usepackage{amsmath,amsthm,varioref,hyperref,graphicx,booktabs}
+\newtheorem{theorem}{Theorem}
+\providecommand{\Autoref}[1]{\autoref{#1}}
+\begin{document}
+\section{Overview}\label{sec:over}
+The main claim is Theorem~\ref{thm:main} on page~\pageref{thm:main}. We prove it in
+\autoref{sec:proof}, titled ``\nameref{sec:proof}'', using \autoref{eq:key}.
+See also \hyperref[tab:notation]{the notation table} and \vref{fig:scheme}.
+\begin{table}[h]
+\centering
+\caption{Notation.}\label{tab:notation}
+\begin{tabular}{cl}\toprule Symbol & Meaning\\ \midrule $n$ & sample size\\ $\sigma$ & noise level\\ \bottomrule\end{tabular}
+\end{table}
+\begin{enumerate}
+\item \label{it:iid} Observations are independent.
+\item \label{it:var} Their variance is finite.
+\end{enumerate}
+\begin{theorem}\label{thm:main}
+Under assumptions \ref{it:iid} and \ref{it:var}, the sample mean is consistent.
+\end{theorem}
+\newpage
+\section{Proof of the main claim}\label{sec:proof}
+By Chebyshev's inequality,
+\begin{equation}\label{eq:key}
+\Pr(|\bar X_n-\mu|>\epsilon)\le \frac{\sigma^2}{n\epsilon^2}.
+\end{equation}
+The right side of \eqref{eq:key} vanishes. The notation of \autoref{tab:notation}
+\vpageref{tab:notation} applies; assumptions are listed in \autoref{sec:over}.
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.4\linewidth]{../figures/img/bars.png}
+\caption{Variance shrinks with $n$.}\label{fig:scheme}
+\end{figure}
+\Autoref{fig:scheme} illustrates the rate.
+\end{document}

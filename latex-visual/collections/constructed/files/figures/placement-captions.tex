@@ -1,0 +1,36 @@
+% Constructs: float placement [H] (float), \captionof outside floats, caption above figure,
+% \caption* (caption), comments inside captions, maths and citations inside captions,
+% \newfloat custom float type, \FloatBarrier.
+\documentclass{article}
+\usepackage{graphicx,float,caption,placeins,amsmath,cite}
+\newfloat{scheme}{htbp}{los}
+\floatname{scheme}{Scheme}
+\begin{document}
+\section{Synthesis}
+\begin{scheme}[H]
+\centering
+\fbox{$\mathrm{A + B \xrightarrow{\text{cat.}} C}$}
+\caption{The coupling step.}\label{sch:one}
+\end{scheme}
+Scheme~\ref{sch:one} proceeds at room temperature.
+\begin{figure}[H]
+\caption{Caption above: conversion versus time, fitted to $1-e^{-kt}$ with
+$k=0.12\,\mathrm{min}^{-1}$~\cite{laidler}.% fitted on 3 Dec
+}
+\centering
+\includegraphics[width=0.5\textwidth]{img/bars.png}
+\end{figure}
+\FloatBarrier
+\noindent\begin{center}
+\includegraphics[width=0.3\textwidth]{img/rings.png}
+\captionof{figure}{Placed without a float.}
+\end{center}
+\begin{figure}[!b]
+\centering
+\includegraphics[width=0.3\textwidth]{img/gradient.png}
+\caption*{An unnumbered caption, with a source note: reproduced for testing.}
+\end{figure}
+\begin{thebibliography}{1}
+\bibitem{laidler} K. J. Laidler, \emph{Chemical Kinetics}, 3rd ed., 1987.
+\end{thebibliography}
+\end{document}

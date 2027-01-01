@@ -1,0 +1,2 @@
+# Download: only needed before Python 3.14
+zstandard>=0.22; python_version < "3.14"

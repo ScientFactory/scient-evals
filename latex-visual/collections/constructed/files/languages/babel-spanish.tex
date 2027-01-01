@@ -1,0 +1,30 @@
+% Constructs: babel [spanish], fontspec (XeTeX), language-specific punctuation and quotes,
+% abstract with translated heading, maths, table, itemize.
+\documentclass{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,booktabs,siunitx}
+\title{Calidad del agua en pozos rurales}
+\author{A. Researcher}
+\begin{document}
+\maketitle
+\begin{abstract}
+Analizamos muestras de cuarenta pozos durante la estación seca y la lluviosa. La concentración de nitratos superó el límite en nueve de ellos, casi todos situados cerca de explotaciones ganaderas.
+\end{abstract}
+\section{Metodología}
+Las muestras se conservaron a cuatro grados y se analizaron en menos de veinticuatro horas. ¿Fue suficiente? Los controles indican que sí.
+\begin{equation}
+\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i \label{eq:mean}
+\end{equation}
+\section{Resultados}
+El pozo más contaminado alcanzó 82~mg/L. ¡Más de vez y media el valor permitido!
+\begin{itemize}
+\item $n = 40$
+\item $p < 0{,}05$
+\end{itemize}
+\begin{table}[h]\centering
+\begin{tabular}{lrr}\toprule & A & B\\ \midrule $n$ & 20 & 20\\ $\bar x$ & 3,4 & 5,1\\ \bottomrule\end{tabular}
+\caption{(\ref{eq:mean})}
+\end{table}
+\end{document}

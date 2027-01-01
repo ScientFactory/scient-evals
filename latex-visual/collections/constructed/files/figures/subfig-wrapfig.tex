@@ -1,0 +1,37 @@
+% Constructs: subfig \subfloat with optional captions, wrapfig (wrapfigure, wraptable),
+% lipsum-free running text, \vspace adjustments.
+\documentclass{article}
+\usepackage{graphicx,subfig,wrapfig,booktabs}
+\begin{document}
+\section{Field site}
+\begin{wrapfigure}{r}{0.4\textwidth}
+  \vspace{-10pt}
+  \centering
+  \includegraphics[width=0.38\textwidth]{img/rings.png}
+  \caption{Sampling rings around the spring.}\label{fig:rings}
+\end{wrapfigure}
+The spring emerges at the foot of a limestone escarpment and feeds a marsh of about three
+hectares. We laid out concentric sampling rings at five metre intervals
+(Figure~\ref{fig:rings}) and collected sediment cores at eight compass points on each ring.
+Cores were kept at four degrees and processed within two days. Organic content fell steeply
+with distance, from roughly forty percent beside the outflow to under ten percent at the
+outer ring. Snail shells were abundant in the inner cores and almost absent beyond fifteen
+metres, which we take to mark the limit of permanently wet ground in ordinary summers.
+
+\begin{wraptable}{l}{0.35\textwidth}
+  \centering
+  \begin{tabular}{lr}\toprule Ring & OC (\%)\\ \midrule 1 & 39\\ 2 & 27\\ 3 & 16\\ \bottomrule\end{tabular}
+  \caption{Organic carbon.}
+\end{wraptable}
+The same gradient appears in the pore water chemistry. Conductivity is nearly constant, as
+expected for a single source, but dissolved oxygen drops quickly once the flow slows among
+the sedges. Night measurements in August reached values low enough to exclude most fish,
+and we found none beyond the first ring during that month.
+
+\begin{figure}[b]
+  \centering
+  \subfloat[Spring]{\includegraphics[width=0.3\textwidth]{img/gradient.png}\label{sf:s}}\quad
+  \subfloat[][Marsh edge, late summer]{\includegraphics[width=0.3\textwidth]{img/noise.png}\label{sf:m}}
+  \caption[Views]{Views of the site: \protect\subref{sf:s} and \protect\subref{sf:m}.}
+\end{figure}
+\end{document}

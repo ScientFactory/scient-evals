@@ -1,0 +1,60 @@
+% Constructs: elsarticle, frontmatter, \author[1], \affiliation key-values, \ead,
+% \cortext, highlights, keyword environment with \sep, \appendix.
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{amsmath,booktabs,hyperref}
+\journal{Journal of Hydrology}
+\begin{document}
+\begin{frontmatter}
+\title{Recession analysis of small karst catchments under changing snow cover\tnoteref{t1}}
+\tnotetext[t1]{An early version was presented at a regional workshop.}
+\author[inst1]{Ana Kovač\corref{cor1}}
+\ead{ana.kovac@example.si}
+\author[inst1,inst2]{Peter Huber}
+\cortext[cor1]{Corresponding author.}
+\affiliation[inst1]{organization={Geological Survey},city={Ljubljana},country={Slovenia}}
+\affiliation[inst2]{organization={Institute of Hydrology},city={Innsbruck},country={Austria}}
+\begin{abstract}
+Recession constants of six karst springs increased by 11\% between 1991--2005 and
+2006--2020, consistent with earlier and weaker snowmelt recharge.
+\end{abstract}
+\begin{highlights}
+\item Six springs, thirty years of daily discharge.
+\item Automated recession segment selection.
+\item Faster recessions after low-snow winters.
+\end{highlights}
+\begin{keyword}
+karst \sep recession analysis \sep snowmelt \sep climate change
+\end{keyword}
+\end{frontmatter}
+\section{Introduction}
+Karst aquifers supply drinking water to much of south-eastern Europe~\citep{ford2007}.
+\section{Methods}
+Discharge during recession was described by the Maillet law
+\begin{equation}\label{eq:maillet}
+Q(t) = Q_0 e^{-\alpha t}.
+\end{equation}
+Segments shorter than ten days were excluded.
+\section{Results}
+\begin{table}
+\caption{Median recession constants ($\mathrm{d}^{-1}$).}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Spring & 1991--2005 & 2006--2020\\
+\midrule
+Bistrica & 0.021 & 0.024\\
+Krupa    & 0.015 & 0.016\\
+Vipava   & 0.033 & 0.037\\
+\bottomrule
+\end{tabular}
+\end{table}
+\section{Conclusions}
+Water managers should expect lower late-summer baseflow.
+\appendix
+\section{Segment selection}
+A segment starts two days after the peak of a storm hydrograph.
+\begin{thebibliography}{00}
+\bibitem[Ford and Williams(2007)]{ford2007} D. Ford, P. Williams, Karst Hydrogeology and
+Geomorphology, Wiley, 2007.
+\end{thebibliography}
+\end{document}

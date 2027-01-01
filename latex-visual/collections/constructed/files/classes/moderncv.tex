@@ -1,0 +1,32 @@
+% Constructs: moderncv, \name, contact commands, \cventry, \cvitem, \cvlistitem,
+% \cvitemwithcomment, sections.
+\documentclass[11pt,a4paper,sans]{moderncv}
+\moderncvstyle{classic}
+\moderncvcolor{blue}
+\usepackage[scale=0.78]{geometry}
+\name{Dana}{Levi}
+\title{Postdoctoral Researcher}
+\address{5 Harbour Street}{Haifa}{Israel}
+\email{dana.levi@example.org}
+\homepage{www.example.org/~dlevi}
+\social[orcid]{0000-0002-1825-0097}
+\begin{document}
+\makecvtitle
+\section{Education}
+\cventry{2020--2025}{PhD in Neuroscience}{Weizmann Institute}{Rehovot}{}{Thesis on
+population coding in mouse visual cortex.}
+\cventry{2017--2020}{BSc in Physics}{Technion}{Haifa}{\textit{summa cum laude}}{}
+\section{Experience}
+\cventry{2025--now}{Postdoctoral researcher}{University of Haifa}{}{}{%
+\begin{itemize}
+\item Two-photon imaging in behaving animals.
+\item Maintainer of the lab's analysis pipeline.
+\end{itemize}}
+\section{Skills}
+\cvitem{Programming}{Python, Julia, MATLAB}
+\cvitemwithcomment{Hebrew}{Native}{}
+\cvitemwithcomment{English}{Fluent}{C2}
+\section{Selected publications}
+\cvlistitem{Levi, D. \emph{et al.} (2024). Stable codes from unstable cells. \textit{Preprint}.}
+\cvlistitem{Levi, D. \& Cohen, R. (2023). Drift in sensory representations.}
+\end{document}

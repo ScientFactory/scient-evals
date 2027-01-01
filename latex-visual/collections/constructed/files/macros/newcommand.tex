@@ -1,0 +1,26 @@
+% Constructs: \newcommand with 0-3 args and optional default, commands defined in preamble
+% and in the body, \renewcommand, \providecommand, starred \newcommand*, macros used in
+% maths, captions and section titles, \newcommand with \ensuremath and \xspace.
+\documentclass{article}
+\usepackage{amsmath,amssymb,xspace}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\ip}[3][]{\left\langle #2, #3 \right\rangle_{#1}}
+\newcommand*{\method}{\textsc{SparseFlow}\xspace}
+\newcommand{\loss}{\ensuremath{\mathcal{L}}\xspace}
+\renewcommand{\epsilon}{\varepsilon}
+\providecommand{\abs}[1]{\lvert#1\rvert}
+\begin{document}
+\section{\method and its loss}
+\method minimises \loss over $\vect{w}\in\R^d$. The gradient is $\pd{\loss}{\vect{w}}$ and
+we stop when $\abs{\loss_{t}-\loss_{t-1}}<\epsilon$.
+\newcommand{\Hk}{\mathcal{H}_k}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+In the kernel space $\Hk$ we have $\ip[\Hk]{f}{k(x,\cdot)} = f(x)$, hence
+\[ \abs{f(x)} \le \norm{f}\sqrt{k(x,x)}, \qquad \ip{\vect a}{\vect b} = \vect a^\top\vect b . \]
+\renewcommand{\R}{\mathcal{R}}
+From here on $\R$ denotes the risk, $\R(\vect w)=\mathbb{E}\,\loss(\vect w)$.
+\newcommand{\twoline}[2]{\begin{tabular}[c]{@{}c@{}}#1\\#2\end{tabular}}
+\begin{tabular}{cc}\twoline{Train}{error} & \twoline{Test}{error}\\ 0.02 & 0.05\end{tabular}
+\end{document}

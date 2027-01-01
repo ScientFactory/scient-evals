@@ -1,0 +1,22 @@
+% Constructs: makeidx \index with subentries and ranges, \printindex, glossaries
+% \newglossaryentry, \newacronym, \gls, \Gls, \glspl, \acrshort, \acrlong,
+% \printglossaries (needs makeglossaries to fill).
+\documentclass{article}
+\usepackage{makeidx}
+\usepackage[acronym]{glossaries}
+\makeindex
+\makeglossaries
+\newacronym{fmri}{fMRI}{functional magnetic resonance imaging}
+\newacronym{bold}{BOLD}{blood-oxygen-level-dependent}
+\newglossaryentry{voxel}{name={voxel},description={a volume element of an image}}
+\begin{document}
+\section{Terms}
+\Gls{fmri} measures the \gls{bold} signal\index{BOLD signal}. Each \gls{voxel}\index{voxel}
+is analysed separately; neighbouring \glspl{voxel}\index{voxel!neighbourhood} are correlated.
+A second use prints \gls{fmri} only; \acrlong{bold} forces the long form and \acrshort{fmri}
+the short.\index{fMRI|(}
+\newpage
+More on acquisition.\index{fMRI|)}\index{artefact|see{noise}}\index{noise}
+\printglossaries
+\printindex
+\end{document}

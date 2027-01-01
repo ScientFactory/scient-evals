@@ -1,0 +1,27 @@
+% Constructs: physics package (\bra, \ket, \braket, \dv, \pdv, \expval, \comm), bm, \hbar,
+% \slashed-like notation, \mathcal, \mathfrak, \mathrm{d}.
+\documentclass{article}
+\usepackage{amsmath,amssymb,bm,physics}
+\begin{document}
+\section{Two-level system}
+The state $\ket{\psi(t)} = c_0(t)\ket{0} + c_1(t)\ket{1}$ obeys
+\begin{equation}
+i\hbar \pdv{t}\ket{\psi} = \hat H \ket{\psi}, \qquad
+\hat H = \frac{\hbar\omega_0}{2}\sigma_z + \hbar\Omega\cos(\omega t)\,\sigma_x .
+\end{equation}
+The commutator $\comm{\sigma_x}{\sigma_y} = 2i\sigma_z$ and the expectation value
+$\expval{\sigma_z}{\psi} = \abs{c_0}^2-\abs{c_1}^2$.
+\section{Rotating frame}
+In the rotating wave approximation,
+\[
+\dv{t}\mqty(c_0\\c_1) = -\frac{i}{2}\mqty(-\Delta & \Omega\\ \Omega & \Delta)\mqty(c_0\\c_1),
+\]
+so that $\abs{\braket{1}{\psi(t)}}^2 = \frac{\Omega^2}{\Omega'^2}\sin^2(\Omega' t/2)$ with
+$\Omega'=\sqrt{\Omega^2+\Delta^2}$.
+\section{Fields}
+\begin{align}
+\mathcal{L} &= -\tfrac14 F_{\mu\nu}F^{\mu\nu} + \bar\psi(i\gamma^\mu D_\mu - m)\psi,\\
+\grad\cross(\grad\cross\vb{E}) &= \grad(\grad\vdot\vb{E}) - \laplacian\vb{E},\\
+[\mathfrak{g},\mathfrak{g}] &\subseteq \mathfrak{g}, \qquad \dd{S} = \frac{\delta Q}{T}.
+\end{align}
+\end{document}

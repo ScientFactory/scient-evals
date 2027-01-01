@@ -1,0 +1,15 @@
+% Constructs: standalone class with a TikZ commutative-style diagram, no sections.
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{arrows.meta,positioning}
+\begin{document}
+\begin{tikzpicture}[node distance=18mm,>={Stealth}]
+  \node (A) {$A$};
+  \node (B) [right=of A] {$B$};
+  \node (C) [below=of A] {$C$};
+  \node (D) [below=of B] {$D$};
+  \draw[->] (A) -- node[above]{$f$} (B);
+  \draw[->] (A) -- node[left]{$g$} (C);
+  \draw[->] (B) -- node[right]{$h$} (D);
+  \draw[->] (C) -- node[below]{$k$} (D);
+\end{tikzpicture}
+\end{document}

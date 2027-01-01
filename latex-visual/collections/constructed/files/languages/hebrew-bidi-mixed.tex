@@ -1,0 +1,22 @@
+% Constructs: English-main document with Hebrew runs via bidi (\RL, RTL environment),
+% mixed Hebrew/English lines with maths and citations, \beginR-free.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{bidi}
+\begin{document}
+\section{Bilingual consent wording}
+The Hebrew text approved by the committee is shown next to the English original.
+The key term is \RL{הסכמה מדעת} (informed consent).
+\begin{RTL}
+ההשתתפות במחקר היא מרצון. ניתן להפסיק בכל שלב, ללא הסבר וללא פגיעה בטיפול הרפואי.
+משך הניסוי כ־$40$ דקות, והוא כולל רישום \LR{EEG} שאינו פולשני.
+\begin{itemize}
+\item אין סיכון ידוע.
+\item הנתונים יישמרו ללא פרטים מזהים.
+\end{itemize}
+\end{RTL}
+Participation is voluntary. You may stop at any time without giving a reason.
+Sample size was chosen so that $1-\beta = 0.8$ for $d=0.5$.
+\end{document}

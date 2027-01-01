@@ -1,0 +1,98 @@
+% Constructs: two-column ML conference paper on article class: custom title macros,
+% abstract, contributions list, theorem and proof, algorithm, table* with bold results,
+% figure* with pgfplots, \paragraph, cleveref, natbib, appendix, macros for notation.
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,algorithm,algpseudocode,pgfplots,microtype}
+\usepackage[numbers]{natbib}
+\usepackage{hyperref,cleveref}
+\pgfplotsset{compat=1.17}
+\newtheorem{proposition}{Proposition}
+\newcommand{\ours}{\textsc{Lagrad}}
+\newcommand{\x}{\mathbf{x}}
+\newcommand{\params}{\boldsymbol{\theta}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\title{\bfseries \ours: Label-Aware Gradient Accumulation for Long-Tailed Classification}
+\author{Anonymous Authors\\ Paper under double-blind review}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Long-tailed label distributions bias stochastic gradients toward head classes. We propose
+\ours, which accumulates per-class gradients and applies them when enough examples have been
+seen. On three benchmarks it improves tail accuracy by 4--9 points at no extra memory cost
+per parameter.
+\end{abstract}
+\section{Introduction}\label{sec:intro}
+Real data are rarely balanced. Re-weighting the loss is common but raises the variance of
+rare-class updates \citep{cui2019,cao2019}.
+\paragraph{Contributions.}
+\begin{itemize}
+\item A simple optimiser wrapper with one hyper-parameter $\tau$.
+\item An unbiasedness result under a stationary label distribution.
+\item An ablation separating accumulation from re-weighting.
+\end{itemize}
+\section{Method}
+We minimise the balanced risk
+\begin{equation}\label{eq:risk}
+R_{\mathrm{bal}}(\params)=\frac1C\sum_{c=1}^{C}\mathbb{E}_{\x\mid y=c}\bigl[\ell(f_{\params}(\x),c)\bigr],
+\qquad \params^\star=\argmin_{\params} R_{\mathrm{bal}}(\params).
+\end{equation}
+\begin{algorithm}[t]
+\caption{\ours}\label{alg:lagrad}
+\begin{algorithmic}[1]
+\State $G_c\gets 0$, $n_c\gets 0$ for all $c$
+\For{each batch $B$}
+  \For{each class $c$ in $B$}
+    \State $G_c \gets G_c + \sum_{i\in B_c}\nabla\ell_i$; $n_c\gets n_c+|B_c|$
+    \If{$n_c\ge\tau$}
+      \State $\params\gets\params-\eta\, G_c/(C n_c)$; reset $G_c,n_c$
+    \EndIf
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+\begin{proposition}\label{prop:unbiased}
+If $\params$ is held fixed during accumulation, $\mathbb{E}[G_c/n_c]=\nabla_{\params}\mathbb{E}[\ell\mid y=c]$.
+\end{proposition}
+\begin{proof}
+Conditional on $n_c$, the accumulated examples are i.i.d.\ draws from class $c$.
+\end{proof}
+\section{Experiments}
+\begin{table*}[t]
+\centering
+\caption{Balanced accuracy (\%), mean of three seeds. Best in \textbf{bold}.}\label{tab:main}
+\begin{tabular}{lccccc}
+\toprule
+Method & CIFAR-LT-10 & CIFAR-LT-100 & Places-LT & Tail & All\\
+\midrule
+Cross-entropy & 70.4 & 38.3 & 30.2 & 11.6 & 46.3\\
+Re-weighting & 74.7 & 40.1 & 31.9 & 19.8 & 47.1\\
+LDAM \citep{cao2019} & 77.0 & 42.0 & 33.4 & 22.5 & 48.9\\
+\ours{} (ours) & \textbf{79.8} & \textbf{44.6} & \textbf{36.1} & \textbf{29.7} & \textbf{51.2}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=4.5cm,xlabel={$\tau$},ylabel={Tail accuracy},xmode=log]
+\addplot coordinates {(1,19.8) (4,25.1) (16,29.7) (64,28.0) (256,21.3)};
+\end{axis}
+\end{tikzpicture}
+\caption{Sensitivity to $\tau$.}\label{fig:tau}
+\end{figure}
+\Cref{tab:main} shows that \ours{} leads on every split, and \cref{fig:tau} that performance
+peaks near $\tau=16$. See \cref{alg:lagrad,prop:unbiased}.
+\section{Limitations}
+The bias introduced by moving $\params$ during accumulation is not bounded by our analysis.
+\begin{thebibliography}{2}
+\bibitem[Cui et~al.(2019)]{cui2019} Y. Cui, M. Jia, T.-Y. Lin, Y. Song, S. Belongie.
+Class-balanced loss based on effective number of samples. In \emph{CVPR}, 2019.
+\bibitem[Cao et~al.(2019)]{cao2019} K. Cao, C. Wei, A. Gaidon, N. Arechiga, T. Ma.
+Learning imbalanced datasets with label-distribution-aware margin loss. In \emph{NeurIPS}, 2019.
+\end{thebibliography}
+\appendix
+\section{Hyper-parameters}
+\begin{tabular}{ll}\toprule Learning rate & 0.1\\ Batch size & 128\\ Epochs & 200\\ \bottomrule\end{tabular}
+\end{document}

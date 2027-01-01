@@ -1,0 +1,16 @@
+% Constructs: biblatex with bibtex backend (compiles without biber): \autocite, \textcite,
+% \parencite, \footcite, \cites, \fullcite, \printbibliography[type=...].
+\documentclass{article}
+\usepackage[backend=bibtex,style=numeric-comp]{biblatex}
+\addbibresource{library.bib}
+\begin{document}
+\section{Background}
+Power analyses are rarely reported \autocite{button2013,smith2019}. \textcite{gelman2013}
+prefer to design by simulation \parencite[ch.~8]{gelman2013}.\footcite{vaswani2017}
+\cites[10]{gelman2013}[12]{button2013}
+\section{In full}
+\fullcite{vaswani2017}
+\nocite{*}
+\printbibliography[type=article,title={Journal articles}]
+\printbibliography[nottype=article,title={Other sources}]
+\end{document}

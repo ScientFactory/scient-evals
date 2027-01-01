@@ -1,0 +1,49 @@
+% Constructs: enumitem label=(\roman*), label=\textbf{A\arabic*}, nosep, leftmargin,
+% series/resume, resume*, start=, inline lists with enumerate*/itemize*, \setlist,
+% refs to items.
+\documentclass{article}
+\usepackage[inline]{enumitem}
+\usepackage{amsmath,hyperref}
+\setlist[itemize,1]{label=--}
+\newlist{aims}{enumerate}{2}
+\setlist[aims,1]{label=\textbf{Aim \arabic*.},ref=\arabic*,leftmargin=*}
+\setlist[aims,2]{label=(\alph*),nosep}
+\begin{document}
+\section{Aims}
+\begin{aims}[series=aims]
+  \item \label{aim:map} Map the circuit.
+  \begin{aims}
+    \item Trace inputs.
+    \item Trace outputs.
+  \end{aims}
+\end{aims}
+Some text between the aims, which the numbering should ignore.
+\begin{aims}[resume*=aims]
+  \item Perturb it, building on Aim~\ref{aim:map}.
+\end{aims}
+\section{Assumptions}
+\begin{enumerate}[label=(\roman*),nosep]
+  \item stationarity,
+  \item ergodicity,
+  \item finite variance.
+\end{enumerate}
+\begin{enumerate}[label=\textbf{A\arabic*},start=4]
+  \item bounded support.
+\end{enumerate}
+We require
+\begin{enumerate*}[label=(\alph*),itemjoin={{; }},itemjoin*={{; and }}]
+  \item written consent
+  \item age over eighteen
+  \item normal or corrected vision
+\end{enumerate*}. Also inline:
+\begin{itemize*}
+  \item red \item green \item blue
+\end{itemize*}.
+\begin{itemize}[leftmargin=2em,itemsep=0pt]
+  \item tight list
+  \item with custom margins
+\end{itemize}
+\begin{enumerate}[resume]
+  \item a resumed plain list
+\end{enumerate}
+\end{document}

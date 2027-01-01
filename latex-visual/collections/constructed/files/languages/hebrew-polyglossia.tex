@@ -1,0 +1,51 @@
+% Constructs: XeTeX + polyglossia, Hebrew main language RTL, English inserts with
+% \textenglish and english environment, inline and display maths inside RTL text,
+% itemize/enumerate, table, footnote.
+\documentclass[12pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\newfontfamily\hebrewfont[Script=Hebrew]{Times New Roman}
+\newfontfamily\hebrewfonttt[Script=Hebrew]{Courier New}
+\newfontfamily\englishfont{Times New Roman}
+\title{מבוא לתורת ההסתברות}
+\author{ד״ר נועה כהן}
+\date{חורף תשפ״ז}
+\begin{document}
+\maketitle
+\section{מרחב הסתברות}
+מרחב הסתברות הוא שלשה $(\Omega,\mathcal{F},P)$, שבה $\Omega$ היא קבוצת התוצאות האפשריות.
+המונח באנגלית הוא \textenglish{probability space}.\footnote{ההגדרה המודרנית מיוחסת לקולמוגורוב.}
+
+\subsection{אקסיומות}
+\begin{enumerate}
+\item לכל מאורע $A$ מתקיים $P(A)\ge 0$.
+\item $P(\Omega)=1$.
+\item עבור מאורעות זרים:
+\[ P\Bigl(\bigcup_{i=1}^{\infty}A_i\Bigr)=\sum_{i=1}^{\infty}P(A_i). \]
+\end{enumerate}
+\section{נוסחת בייס}
+נניח ש־$P(B)>0$. אזי
+\begin{equation}\label{eq:bayes}
+P(A\mid B)=\frac{P(B\mid A)\,P(A)}{P(B)}.
+\end{equation}
+לפי משוואה~\eqref{eq:bayes} אפשר לעדכן אמונה לאור ראיות.
+\begin{english}
+The paragraph in English sits left to right, with a citation to Kolmogorov (1933).
+\end{english}
+\begin{table}[h]
+\centering
+\begin{tabular}{ccc}
+\hline
+תוצאה & הסתברות & הערה\\
+\hline
+עץ & $0.5$ & מטבע הוגן\\
+פלי & $0.5$ & \textenglish{fair coin}\\
+\hline
+\end{tabular}
+\caption{הטלת מטבע}
+\end{table}
+\end{document}

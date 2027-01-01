@@ -1,0 +1,41 @@
+% Constructs: pgfplots axis with legend, addplot expressions and coordinates, error bars,
+% ybar chart, groupplots.
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepgfplotslibrary{groupplots}
+\begin{document}
+\section{Learning curves}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.8\linewidth,height=6cm,xlabel={Epoch},ylabel={Loss},legend pos=north east,grid=major]
+\addplot[blue,thick,domain=1:20,samples=40]{2*exp(-x/5)+0.2};
+\addlegendentry{train}
+\addplot[red,mark=*,error bars/.cd,y dir=both,y explicit] coordinates {
+(1,2.1) +- (0,0.2) (5,1.1) +- (0,0.1) (10,0.72) +- (0,0.08) (15,0.55) +- (0,0.05) (20,0.53) +- (0,0.05)};
+\addlegendentry{validation}
+\end{axis}
+\end{tikzpicture}
+\caption{Loss against epoch.}
+\end{figure}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,symbolic x coords={A,B,C,D},xtick=data,ylabel={Yield (\%)},nodes near coords,ymin=0]
+\addplot coordinates {(A,42) (B,57) (C,71) (D,66)};
+\end{axis}
+\end{tikzpicture}
+\caption{Yield by catalyst.}
+\end{figure}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1},width=0.45\linewidth,height=4cm]
+\nextgroupplot[title={$\sin$}] \addplot[domain=0:360] {sin(x)};
+\nextgroupplot[title={$\cos$}] \addplot[domain=0:360] {cos(x)};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Two panels.}
+\end{figure}
+\end{document}

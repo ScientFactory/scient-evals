@@ -1,0 +1,26 @@
+% Constructs: \footnote, \footnotemark/\footnotetext, repeated mark via optional number,
+% footnote with maths, \verb and URL, \thanks, \marginpar (one and two sided), \marginpar
+% with [left]{right}, \url with % # _ &, \href, \nolinkurl, \path.
+\documentclass{article}
+\usepackage{hyperref,url,marginnote}
+\title{Notes and Links\thanks{Compiled for the methods group.}}
+\author{Archive Committee}
+\begin{document}
+\maketitle
+\section{Sources}
+The raw files are archived.\footnote{Retention is ten years; $t \ge 10\,\mathrm{a}$.} Two
+teams share one note:\footnotemark{} the imaging team and the genetics
+team.\footnotemark[\value{footnote}]
+\footnotetext{Both teams follow the same data management plan.}
+\marginpar{\footnotesize Check before 2027.}
+The query was saved as
+\url{https://example.org/search?q=sleep%20spindle&page=2#results} and mirrored at
+\href{https://example.org/a_b/c%7Ed#sec_2}{the mirror}. A bare link:
+\nolinkurl{ftp://example.org/pub/data_v2}. A path: \path{C:\data\run_01\%temp%}.
+\marginpar[left note]{right note}
+A long URL that must break:
+\url{https://example.org/very/long/path/to/a/dataset/with/many/segments/and-hyphens/and_underscores/index.html?version=3&lang=en#table-4}.
+\marginnote{A marginnote.}
+Inside an argument: \textbf{see the archive\footnote{Opening hours vary.} for details}.
+\href{mailto:archive@example.org}{\texttt{archive@example.org}}
+\end{document}
