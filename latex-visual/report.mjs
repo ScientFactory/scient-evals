@@ -59,7 +59,7 @@ export function summarize(a, b, cases = {}) {
     }
     out[name] = groups;
   }
-  const scores = Object.fromEntries(ids.map((id) => [id, runs.map((r) => averages(r.docs.get(id)))]));
+  const scores = Object.fromEntries(ids.map((id) => [id, averages(runs.map((r) => r.docs.get(id)))]));
   out.categories = categories(ids, scores, a, cases);
   return out;
 }
@@ -91,15 +91,15 @@ export function format(s) {
   for (const [k, g] of Object.entries(s.objects).sort((x, y) => y[1].n - x[1].n)) row([k, g.n, ...g.outcomes.map((o) => pct(o.shown, g.n) + (o.partial ? ` (+${pct(o.partial, g.n)})` : "")), ...(two ? [g.gained, g.lost] : [])]);
   const t = s.titles.all;
   if (t) row(["title block", t.n, ...t.outcomes.map((o) => pct(o.shown, t.n)), ...(two ? [t.gained, t.lost] : [])]);
-  lines.push("", "## Results by kind of document", "", "Each document counts once, whatever its length: these are averages of each document's own share. The range is where the average falls in 95% of 2,000 random redraws of the documents. It shows how much the result depends on which documents were sampled, not a test of significance.", "");
-  const range = (x) => (x ? `${x.mean.toFixed(1)} (${x.low.toFixed(1)} to ${x.high.toFixed(1)})` : "");
+  lines.push("", "## Results by kind of document", "", "Each document counts once, whatever its length: these are averages of each document's own share, over the targets that every run could answer. In brackets is where the average falls in 95% of 2,000 random redraws of these documents. It shows how much the result depends on which of them were sampled. It is not a test of significance, and the JSON summary has the range of every average.", "");
+  const star = (x) => (x.documents < 30 ? " *" : ""), one = (x) => (x ? x.mean.toFixed(1) + star(x) : ""), range = (x) => (x ? `${x.mean.toFixed(1)} (${x.low.toFixed(1)} to ${x.high.toFixed(1)})${star(x)}` : "");
   for (const [name, groups] of Object.entries(s.categories)) {
     row([name, "Documents", ...["Words", "Formulas", "Objects drawn"].flatMap((m) => [...s.runs.map((r) => `${m}: ${r.label}`), ...(two ? ["Difference"] : [])])]);
     row(["---", "---:", ...Array(3 * (s.runs.length + (two ? 1 : 0))).fill("---:")]);
-    for (const g of groups) row([g.name + (g.documents < 30 ? " *" : ""), g.documents, ...["words", "formulas", "objects"].flatMap((m) => [...g[m].runs.map((x) => (x ? (groups.length === 1 ? range(x) : x.mean.toFixed(1)) : "")), ...(two ? [range(g[m].difference)] : [])])]);
+    for (const g of groups) row([g.name, g.documents, ...["words", "formulas", "objects"].flatMap((m) => [...g[m].runs.map(groups.length === 1 || !two ? range : one), ...(two ? [range(g[m].difference)] : [])])]);
     lines.push("");
   }
-  lines.push("\\* Fewer than 30 documents: too few to compare with other rows.");
+  lines.push("\\* Fewer than 30 documents had something to measure: too few to compare with other rows.");
   return lines.join("\n") + "\n";
 }
 

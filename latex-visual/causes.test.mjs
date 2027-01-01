@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { changes, definitions, form, apply, moved, statements } from "./lib/causes.mjs";
 import { diagnose } from "./lib/diagnose.mjs";
-import { features } from "./lib/features.mjs";
+import { features as featuresOf } from "./lib/features.mjs";
 import { categories, averages, resample } from "./lib/groups.mjs";
 import { hasTitle, objects } from "./lib/objects.mjs";
 import { formatCauses, summarizeCauses } from "./lib/rank.mjs";
+import { failure } from "./lib/runner.mjs";
 import { bounds, mask } from "./lib/sample.mjs";
 
 const r = String.raw;
@@ -110,12 +111,12 @@ test("names that are not public are never stored", () => {
 test("causes are ranked by documents, and a confirmed example comes first", () => {
   const cause = (at, fixes, blockers, more = {}) => ({ at, kind: "figure", items: 1, chars: 50, reason: "x", alone: true, tried: 1, fixes, blockers, ...more });
   const fix = (feature) => ({ level: "inside", feature, to: "shown", keeps: true });
-  const doc = (id, ...causes) => ({ id, objects: 9, boxed: causes.length, parts: causes.length, opens: 1, gains: { "inside|A": { opened: 2, closed: 1 } }, uses: { A: [1, 1], B: [1, 0] }, causes });
+  const doc = (id, ...causes) => ({ id, objects: 9, boxed: causes.length, parts: causes.length, opens: 1, gains: { "inside|A": { opened: 2, closed: 1 } }, uses: ["A", "B"], causes });
   const s = summarizeCauses([doc("p", cause(1, [], ["A"], { chars: 5 }), cause(2, [fix("A")], ["A"]), cause(3, [fix("A")], ["A"])), doc("q", cause(1, [], ["A"])), doc("r", cause(1, [], ["B"])), doc("s", cause(1, [], [])), { id: "t", error: "x" }]);
   const a = s.causes[0];
   assert.deepEqual([a.feature, a.documents, a.confirmed, a.using, a.opened, a.closed, a.example], ["A", 2, 1, 4, 2, 1, "p@2"]);
   assert.deepEqual([s.totals.confirmed, s.totals.suspected, s.totals.unexplained, s.failed], [2, 3, 1, ["t"]]);
-  assert.match(formatCauses({ label: "l", collection: "c", engine: "e", commit: "0123", date: "d" }, s), /\| A \| 2 \| 1 \| 4 \|/);
+  assert.match(formatCauses({ label: "l", collection: "c", engine: "e", commit: "0123", date: "d" }, s), /\| A \| 2 \| 1 \|  \| 2 \| 4 \|/);
 });
 
 test("the text ends at the first end of the document", () => {
@@ -127,14 +128,14 @@ test("the text ends at the first end of the document", () => {
 });
 
 test("features describe the text, and ignore definitions that it never uses", () => {
-  const f = features(paper(r`Text \used{a} \input{gone}`, r`\newcommand{\used}[1]{#1}\newcommand{\unused}{x}`).replace("{article}", "[twocolumn]{article}"));
+  const f = featuresOf(paper(r`Text \used{a} \input{gone}`, r`\newcommand{\used}[1]{#1}\newcommand{\unused}{x}`).replace("{article}", "[twocolumn]{article}"));
   assert.deepEqual([f.commands, f.withArguments, f.columns, f.unresolved], [1, true, 2, true]);
 });
 
 test("each document counts once, and the range is repeatable", () => {
   const d = (word, n) => ({ words: Array.from({ length: n }, () => ({ r: word })), formulas: [], objects: [{ state: "unknown" }, { state: "shown" }], features: { length: 10, commands: 0, columns: 1 } });
   const a = { docs: new Map([["p", d("exact", 1)], ["q", d("nofield", 99)]]) }, ids = ["p", "q"];
-  const scores = Object.fromEntries(ids.map((id) => [id, [averages(a.docs.get(id))]]));
+  const scores = Object.fromEntries(ids.map((id) => [id, averages([a.docs.get(id)])]));
   const all = categories(ids, scores, a, { p: { family: "math" }, q: { family: "cs" } });
   assert.equal(all.All[0].words.runs[0].mean, 50);
   assert.equal(all.All[0].objects.runs[0].mean, 100);
@@ -143,4 +144,72 @@ test("each document counts once, and the range is repeatable", () => {
   assert.deepEqual(resample([1, 2, 3, null], "s"), resample([1, 2, 3, null], "s"));
   const x = resample(Array.from({ length: 100 }, (_, i) => (i % 2) * 100), "s");
   assert.ok(x.low > 35 && x.low < 45 && x.high > 55 && x.high < 65, JSON.stringify(x));
+});
+
+// Each of these was a wrong answer that a review found.
+const features = (c) => [...new Set([...c.fixes.map((f) => f.feature), ...(c.blockers ?? [])])].sort();
+
+test("an edit that removes the object itself does not count as drawing it", () => {
+  // The theorem is boxed after the words in front of it, and is drawn by itself.
+  const fault = (text, before) => text.startsWith(r`\begin{thm}`) && /word $/.test(before);
+  const [c] = causesOf(fault, paper(r`A word \begin{thm} Some text. \end{thm}`, r`\newtheorem{thm}{Theorem}`));
+  assert.ok(!c.fixes.some((f) => /theorem/.test(f.feature)), JSON.stringify(c.fixes));
+});
+
+test("a bracket in a formula is not an option", () => {
+  const [c] = causesOf((text) => text.includes("~"), paper(r`\begin{equation} \sin[x~y] + \alpha[1~2] \end{equation}`));
+  assert.deepEqual(features(c), ["~ in mathematics"]);
+});
+
+test("a command without braces is tried with its arguments", () => {
+  const [c] = causesOf((text) => text.includes("~") || /\\(?:frac|hat)\s*(?:$|y)/.test(text), paper(r`\begin{equation} \frac12 + \hat x + a~b \end{equation}`));
+  assert.deepEqual(features(c), ["~ in mathematics"]);
+});
+
+test("a length is not text beside the figure", () => {
+  const [c] = causesOf((text) => /\\vspace|words/.test(text), paper(r`\begin{figure}\vspace{2mm}\includegraphics{a.png}\caption{One}\end{figure}`));
+  assert.deepEqual(features(c), [r`\vspace`]);
+});
+
+test("only the statement that matters is named, and only what each part needs", () => {
+  const line = r`\global\def\mycmd{X} \catcode124=13`, fault = (text, before) => before.includes("catcode") || (text.includes("{lemma}") && before.includes(r`\usepackage{soul}`));
+  const list = causesOf(fault, paper(r`\begin{lemma} One. \end{lemma}` + "\n\n" + r`\begin{equation} a \end{equation}`, line + "\n" + r`\usepackage{soul}\newtheorem{lemma}{Lemma}`));
+  const equation = list.find((c) => c.kind === "display math"), lemma = list.find((c) => c.kind === "theorem-like");
+  assert.deepEqual(equation.fixes.map((f) => [f.level, f.feature]), [["earlier", r`\catcode`]]);
+  assert.deepEqual([lemma.fixes.length, lemma.several], [0, [r`\catcode (earlier)`, "package soul (earlier)"]]);
+});
+
+test("a command means what the last definition before it says", () => {
+  const source = (after) => paper(r`\begin{equation} x + \foo*y \end{equation}`, r`\newcommand{\foo}{A}`) + after;
+  for (const after of ["", r`\renewcommand{\foo}{a~b}`]) {
+    const s = mask(source(after)), at = s.indexOf(r`\begin{equation}`), c = changes(s, at, s.indexOf(r`\end{equation}`), definitions(s), () => true).find((x) => /author/.test(x.feature));
+    assert.match(apply(s, c.edits), /x \+ \{A\}\*y/);
+  }
+  assert.equal(featuresOf(paper(r`\newcommand{\foo}{A} Text`)).commands, 0);
+});
+
+test("a title in the text is confirmed like one before it", () => {
+  const block = r`\title{A title}\author{One}\author{Two}`, title = (s) => (s.match(/\\author/g) ?? []).length < 2;
+  for (const source of [paper(block + "\n" + r`\maketitle` + "\n\nText"), paper(r`\maketitle` + "\n\nText", block)])
+    assert.ok(causesOf(() => false, source, title)[0].fixes.some((f) => f.feature === r`more than one \author`));
+});
+
+test("no name of the document's own is stored, however it is declared", () => {
+  const source = paper(r`\begin{equation} \privatemacro \end{equation} \begin{lemma} x \end{lemma}`, r`\newcommand{\DeclarePairedDelimiterPrivateMarker}[2]{\newcommand{#1}{#2}}\DeclarePairedDelimiterPrivateMarker{\privatemacro}{x}\newtheorem{lemma}{PrivateLemma}`);
+  const stored = JSON.stringify(diagnose(editor((text) => /private|lemma/.test(text)), source, (x) => !/private/i.test(x)));
+  assert.ok(!/private|lemma/i.test(stored), stored);
+  const error = new Error("PrivateMarker:12:34"), odd = new Error("x"); odd.stack = "Error: x\n    at run (/a/b/editor.ts:7:1)"; odd.name = "PrivateName";
+  assert.ok(!/Private/.test(failure(error)));
+  assert.equal(failure(odd), "Error in editor.ts:7");
+});
+
+test("a feature is counted wherever the document has it", () => {
+  const d = diagnose(editor(() => false), paper(r`\vspace{1mm}` + "\n\n" + r`\begin{figure}\includegraphics{a.png}\end{figure}`, r`\usepackage{soul}`), () => true);
+  assert.ok(d.uses.includes(r`\vspace`) && d.uses.includes("package soul (earlier)") && d.uses.includes("{figure}, in any form"));
+  assert.ok(!d.uses.some((x) => /inside another/.test(x)));
+});
+
+test("two runs are compared on what both could answer", () => {
+  const objects = (...states) => ({ words: [], formulas: [], objects: states.map((state) => ({ state })) });
+  assert.deepEqual(averages([objects("shown", "boxed"), objects("shown", "unknown")]).map((x) => x.objects), [100, 100]);
 });

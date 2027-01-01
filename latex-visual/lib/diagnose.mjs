@@ -1,21 +1,26 @@
 // For one document: which single change to the source makes each boxed part drawn?
 //   1. Try changes on the part alone, after the same preamble and definitions. This is quick.
 //   2. Repeat what worked in the whole document. Only that counts.
-import { apply, changes, closing, definitions, form, host, moved, statements } from "./causes.mjs";
+import { apply, changes, closing, definitions, form, host, moved, showsWords, statements } from "./causes.mjs";
 import { hasTitle, objects } from "./objects.mjs";
 import { bounds, mask } from "./sample.mjs";
 
 const drawn = (state) => state === "shown" || state === "partial";
-const maxUnits = 30, maxTriggers = 4;
+const maxUnits = 30, maxTriggers = 4, maxSearches = 10, maxCombined = 10;
 const titleCommand = /^(?:title|author|date|thanks|affil\w*|address|email|institute|keywords|pacs|preprint|collaboration|ead|cortext|fntext|altaffiliation|homepage|orcid\w*|subtitle|titlerunning|authorrunning|correspondingauthor|curraddr|subjclass|dedicatory|institution|IEEE\w+)$/;
 
-export function diagnose(open, source, known) {
-  const s = mask(source), b = bounds(s), defs = definitions(s), all = objects(source), before = open(source);
+export function diagnose(open, source, isKnown) {
+  const s = mask(source), b = bounds(s), defs = definitions(s).filter((d) => d.from < b.to), all = objects(source), before = open(source);
   let opens = 1;
   const states = all.map((o) => before.object(o));
+  // A name that this document defines is its own, even when other documents use it too.
+  const mine = new Set(defs.map((d) => (d.env ? `{${d.name}}` : d.name)));
+  const known = (name) => !mine.has(name) && isKnown(name);
   const label = (name) => (known(name) ? "\\" + name : "an uncommon command");
   const named = (x) => (x.def ? form(x.def) : x.className ? (known("class " + x.className) ? `class ${x.className}` : "an uncommon class") : x.package ? (known("package " + x.package) ? `package ${x.package}` : "an uncommon package") : label(x.name));
   const earlier = statements(s, b.begin, b.to).map((x) => ({ ...x, feature: named(x) }));
+
+  const anyForm = (o) => { const env = /^\\begin\s*\{([^{}]+)\}/.exec(s.slice(o.at, o.at + 120))?.[1]; return `${!env ? "a plain " + o.kind : known("{" + env + "}") ? `{${env}}` : mine.has(`{${env}}`) ? "author's environment" : "an uncommon environment"}, in any form`; };
 
   // A boxed block is one problem, however many objects it hides.
   const units = new Map();
@@ -26,7 +31,8 @@ export function diagnose(open, source, known) {
     const u = units.get(key) ?? units.set(key, { at: o.at, kind: o.kind, target: o, items: 0, ranges: [whole ? [block.from, block.to] : [o.at, o.end ?? block.to]] }).get(key);
     u.items++;
   });
-  if (hasTitle(source) && before.title !== "shown") {
+  let title = null;
+  if (hasTitle(source)) {
     const m = /\\maketitle|\\begin\s*\{frontmatter\}/.exec(s.slice(b.from, b.to)), at = b.from + m.index;
     const end = m[0] === "\\maketitle" ? at + 10 : Math.max(at + m[0].length, s.indexOf("\\end{frontmatter}", at) + 17);
     const parts = [];
@@ -36,15 +42,20 @@ export function diagnose(open, source, known) {
       for (let k = 0, a = to; k < 3; k++) { while (/\s/.test(s[a])) a++; if (s[a] !== "{" && s[a] !== "[") break; const e = closing(s, a); if (e < 0) break; to = a = e; }
       parts.push([t.index, to, t[1]]);
     }
-    units.set("title", { at, kind: "title block", title: true, items: 1, ranges: [[at, end]], parts });
+    title = { at, kind: "title block", title: true, items: 1, ranges: [[at, end]], parts };
+    if (before.title !== "shown") units.set("title", title);
   }
-  const list = [...units.values()], step = Math.max(1, list.length / maxUnits);
-  const chosen = list.filter((u, i) => u.title || Math.floor(i / step) !== Math.floor((i - 1) / step));
-  const stateIn = (editor, u, at) => (u.title ? (editor.title === "shown" ? "shown" : "boxed") : editor.object({ ...u.target, at, end: at + ((u.target.end ?? u.target.at + 60) - u.target.at) }));
+  const list = [...units.values()], others = list.filter((u) => !u.title), room = maxUnits - (list.length - others.length), step = Math.max(1, others.length / room);
+  const chosen = [...others.filter((_, i) => Math.floor(i / step) !== Math.floor((i - 1) / step)), ...list.filter((u) => u.title)];
+  /** The state of an object after an edit, found again in the new source. "gone" if the edit removed or changed the object itself. */
+  const again = (editor, text, o, at, found = objects(text)) => {
+    const same = found.find((x) => x.kind === o.kind && Math.abs(x.at - at) <= 2) ?? (o.kind === "prose paragraph" ? found.find((x) => x.kind === o.kind && (x.end ?? x.at + 60) > at && x.at < at + 200) : undefined);
+    return same ? editor.object(same) : "gone";
+  };
 
   // The part alone: preamble, definitions made so far, and the part itself.
   function alone(u, edits) {
-    const pieces = [[0, b.from], ...earlier.filter((x) => x.from > b.from && x.to <= u.ranges[0][0]).map((x) => [x.from, x.to]), ...u.ranges];
+    const pieces = [[0, b.from], ...earlier.filter((x) => x.from > b.from && x.to <= u.ranges[0][0]).map((x) => [x.from, x.to]), ...(u.parts ?? []).filter(([x]) => x >= b.from && !(x >= u.ranges[0][0] && x < u.ranges[0][1])).map(([x, y]) => [x, y]), ...u.ranges].sort((x, y) => x[0] - y[0]);
     let text = "", at = 0;
     for (const [from, to] of pieces) {
       const mine = edits.filter((e) => e[0] >= from && e[1] <= to).map(([x, y, t]) => [x - from, y - from, t]);
@@ -52,7 +63,8 @@ export function diagnose(open, source, known) {
       text += apply(source.slice(from, to), mine) + "\n";
     }
     opens++;
-    try { return stateIn(open(text + "\\end{document}\n"), { ...u, target: u.target && { ...u.target, end: undefined } }, at); } catch { return "failed"; }
+    text += "\\end{document}\n";
+    try { const editor = open(text); return u.title ? (editor.title === "shown" ? "shown" : "boxed") : again(editor, text, u.target, at); } catch { return "failed"; }
   }
   const whole = new Map();
   /** The whole document after some edits: the new state of every object and of the title. */
@@ -61,9 +73,9 @@ export function diagnose(open, source, known) {
     opens++;
     let result = null;
     try {
-      const editor = open(apply(source, edits));
-      const now = all.map((o) => editor.object({ ...o, at: moved(o.at, edits), end: o.end && moved(o.end, edits) }));
-      result = { now, title: editor.title, opened: now.filter((x, i) => drawn(x) && states[i] === "boxed").length, closed: now.filter((x, i) => !drawn(x) && drawn(states[i])).length };
+      const text = apply(source, edits), editor = open(text), there = objects(text);
+      const now = all.map((o) => again(editor, text, o, moved(o.at, edits), there));
+      result = { now, title: editor.title, opened: now.filter((x, i) => drawn(x) && states[i] === "boxed").length, closed: now.filter((x, i) => x === "boxed" && drawn(states[i])).length };
     } catch { /* the edit made a document that the editor cannot open */ }
     whole.set(key, result);
     return result;
@@ -73,7 +85,7 @@ export function diagnose(open, source, known) {
   /** Statements that the part does not need: removing a definition that it uses would be no fair test. */
   function removable(u) {
     const used = new Set(), text = [...u.ranges, ...(u.parts ?? [])].map(([x, y]) => s.slice(x, y)).join(" ");
-    const visit = (t) => { for (const m of t.matchAll(/\\([A-Za-z@]+|[^A-Za-z@])|\\begin\s*\{([^{}]+)\}/g)) { const name = m[2] ?? m[1]; if (used.has(name)) continue; used.add(name); for (const d of defs) if (d.name === name && d.body) visit(d.body); } };
+    const visit = (t) => { for (const m of t.matchAll(/\\begin\s*\{([^{}]+)\}|\\([A-Za-z@]+|[^A-Za-z@])/g)) { const name = m[1] ?? m[2]; if (used.has(name)) continue; used.add(name); for (const d of defs) if (d.name === name && d.body) visit(d.body); } };
     visit(text);
     return earlier.filter((x) => x.to <= u.ranges[0][0] && !(x.def && used.has(x.def.name)) && !titleCommand.test(x.name ?? ""));
   }
@@ -108,7 +120,10 @@ export function diagnose(open, source, known) {
       const before = s.slice(0, u.at).search(/\n\s*\n(?:(?!\n\s*\n)[^])*$/), next = s.slice(u.ranges[0][1]).search(/\n\s*\n/);
       u.around = [before < b.from ? b.from : before, next < 0 ? b.to : u.ranges[0][1] + next];
       merged.clear();
-      for (const c of changes(s, ...u.around, defs, known, u.kind)) merged.set(c.feature, { ...c, probes: undefined });
+      // Its own delimiters stay, or the edit would remove the very thing that should be drawn.
+      const [x, y] = u.ranges[0], inner = /^\\begin\s*\{[^{}]+\}/.exec(s.slice(u.at, u.at + 120))?.[0].length ?? 0, close = inner ? y - (/\\end\s*\{[^{}]+\}\s*$/.exec(s.slice(x, y))?.[0].length ?? 0) : y;
+      const kept = ([p, q]) => (q <= u.at || p >= u.at + inner) && (q <= close || p >= y);
+      for (const c of changes(s, ...u.around, defs, known, u.kind)) if (c.edits.every(kept)) merged.set(c.feature, { ...c, probes: undefined });
     }
     return { u, own: [...merged.values()], same, fixes: [], several: null };
   });
@@ -171,8 +186,7 @@ export function diagnose(open, source, known) {
         const bad = c.probes.find((p) => !simple(u, p));
         if (!bad) continue;
         // Words beside an image or a table may be the fault by themselves, whatever command they come in.
-        const words = /^(?:figure|table)$/.test(u.kind) && bad.text && /[A-Za-z]/.test(bad.text.replace(/\\[A-Za-z]+\*?(?:\s*-?[\d.]+\s*[a-z]{2})?/g, ""));
-        if (words && !simple(u, { text: " words " })) { if (!f.blockers.includes(`text beside the ${u.kind}`)) f.blockers.push(`text beside the ${u.kind}`); continue; }
+        if (/^(?:figure|table)$/.test(u.kind) && bad.text && showsWords(bad.text) && !simple(u, { text: " words " })) { if (!f.blockers.includes(`text beside the ${u.kind}`)) f.blockers.push(`text beside the ${u.kind}`); continue; }
         // If the command works with plain arguments, the fault is in what they hold. Blame that when it is found.
         (bad.plain && simple(u, bad.plain) ? within : f.blockers).push(c.feature);
       }
@@ -196,28 +210,37 @@ export function diagnose(open, source, known) {
   for (const f of found) {
     const { u } = f, test = f.same ? (e) => alone(u, e) : null;
     const allowed = new Set(removable(u));
-    const reuse = enough.find((n) => n.every((x) => allowed.has(x)) && drawn(f.same ? alone(u, gone(n)) : after(inFull("early" + n.map((x) => x.from).join(), gone(n)), u)));
-    const need = reuse ?? (test ? triggers(removable(u), test) : searches++ < 3 ? triggers(removable(u), (e) => { const r = inFull("s" + e.map((x) => x[0]), e); return after(r, u); }) : null);
-    if (need?.length) {
-      if (!reuse) enough.push(need);
-      propose(f, "earlier", need.map((x) => x.feature).filter((x, i, a) => a.indexOf(x) === i).sort().join(" + "), gone(need));
+    const ask = (e) => (f.same ? alone(u, e) : after(inFull("s" + e.map((x) => x[0]).join(), e), u));
+    let need = enough.find((n) => n.every((x) => allowed.has(x)) && drawn(ask(gone(n))));
+    if (!need) {
+      if (test || searches++ < maxSearches) need = triggers(removable(u), ask); else f.limited = true;
+      if (need?.length) enough.push(need);
     }
+    // What was enough for another part may hold more than this one needs.
+    for (const feature of new Set(need?.map((x) => x.feature))) { const fewer = need.filter((x) => x.feature !== feature); if (fewer.length && fewer.length < need.length && drawn(ask(gone(fewer)))) need = fewer; }
+    const features = [...new Set(need?.map((x) => x.feature))].sort();
+    if (features.length === 1) propose(f, "earlier", features[0], gone(need));
+    else if (features.length && drawn(after(inFull("set" + need.map((x) => x.from).join(), gone(need)), u))) f.several = features.map((x) => x + " (earlier)");
     if (test) { for (const c of f.own) if (drawn(test(c.edits))) propose(f, "inside", c.feature, c.edits, c.keeps); }
     else for (const c of f.own.slice(0, 16)) propose(f, "nearby", c.feature, c.edits, c.keeps);
+    if (!test && f.own.length > 16) f.limited = true;
   }
   const gains = {};
   const confirm = (c) => {
     const r = inFull(c.level + c.feature + c.edits.length + ":" + c.edits[0]?.[0], c.edits);
     let any = false;
-    for (const f of c.for) { const to = after(r, f.u); if (drawn(to)) { any = true; f.fixes.push({ level: c.level, feature: c.feature, to, keeps: c.keeps }); } }
+    for (const f of c.for) { const to = after(r, f.u); if (drawn(to)) { any = true; f.fixes.push({ level: c.level, feature: c.feature, to, keeps: c.keeps, edits: c.edits.length }); } }
     if (any) { const g = (gains[c.level + "|" + c.feature] ??= { opened: 0, closed: 0 }); g.opened = Math.max(g.opened, r.opened + (c.for.some((f) => f.u.title) ? 1 : 0)); g.closed = Math.max(g.closed, r.closed); }
   };
   for (const c of candidates.values()) confirm(c);
+  // Taking a whole part of the title away says little when something in it is known to be the cause.
+  for (const f of found) if (f.u.title) { const vague = (x) => / in the title block/.test(x), finer = f.fixes.filter((x) => !vague(x.feature)); if (finer.length) f.fixes = finer; if (f.blockers?.some((x) => !vague(x))) f.blockers = f.blockers.filter((x) => !vague(x)); }
 
   // Nothing worked alone. Would several changes together?
   let combined = 0;
   for (const f of found) {
-    if (f.fixes.length || !f.same || combined >= 10) continue;
+    if (f.fixes.length || f.several || !f.same) continue;
+    if (combined >= maxCombined) { f.limited = true; continue; }
     const { u } = f, early = gone(removable(u)), test = (keep, e) => drawn(alone(u, [...keep.flatMap((c) => c.edits), ...e]));
     let keep = f.own.filter((c) => c.keeps), late = early;
     if (!keep.length || !test(keep, early)) continue;
@@ -230,16 +253,28 @@ export function diagnose(open, source, known) {
     if (drawn(after(inFull("many" + u.at, edits), u))) f.several = [...new Set([...keep.map((c) => c.feature), ...need.map((x) => x.feature + " (earlier)")])].sort();
   }
 
-  // How often is each feature present at all, and how often in a boxed object?
-  const uses = {};
-  all.forEach((o, i) => { for (const c of changes(s, o.at, o.end ?? o.at + 60, defs, known)) { const n = (uses[c.feature] ??= [0, 0]); n[0]++; n[1] += states[i] === "boxed"; } });
+  // Which features does the document use at all, drawn or not?
+  const uses = new Set(earlier.map((x) => x.feature + " (earlier)"));
+  const perObject = /inside another object$|^several images/;
+  for (const c of changes(s, b.from, b.to, defs, known)) if (!perObject.test(c.feature)) uses.add(c.feature);
+  for (const o of all) {
+    for (const c of changes(s, o.at, o.end ?? o.at + 60, defs, known, o.kind)) if (perObject.test(c.feature)) uses.add(c.feature);
+    uses.add(anyForm(o));
+  }
+  for (const [x, y, name] of title?.parts ?? []) {
+    uses.add(`${label(name)} in the title block`);
+    if (/\$/.test(s.slice(x, y))) uses.add(`mathematics in ${label(name)}`);
+    for (const c of changes(s, x + name.length + 1, y, defs, known)) { uses.add(`${c.feature} in ${label(name)}`); uses.add(c.feature); }
+  }
+  if (title?.parts.filter((p) => p[2] === "author").length > 1) uses.add("more than one \\author");
   return {
-    objects: all.length, boxed: states.filter((x) => x === "boxed").length, parts: list.length, opens, gains, uses,
-    causes: found.map(({ u, own, same, fixes, several, blockers }) => {
+    objects: all.length, boxed: states.filter((x) => x === "boxed").length, parts: list.length, opens, gains, uses: [...uses].sort(),
+    causes: found.map(({ u, own, same, fixes, several, blockers, limited }) => {
       const env = /^\\begin\s*\{([^{}]+)\}/.exec(s.slice(u.at, u.at + 80))?.[1];
       return {
         at: u.at, kind: u.kind, items: u.items, chars: u.ranges.reduce((n, [x, y]) => n + y - x, 0), reason: u.title ? "title" : before.reason(u.at), alone: same,
-        ...(env && known("{" + env + "}") ? { env } : {}), tried: own.length, fixes, ...(several ? { several } : {}), ...(blockers ? { blockers: blockers.map((x) => (x === "\0any form" ? `${env ? (known("{" + env + "}") ? `{${env}}` : "an uncommon environment") : "a plain " + u.kind}, in any form` : x)) } : {}),
+        ...(env && known("{" + env + "}") ? { env } : {}), tried: own.length, fixes, ...(several ? { several } : {}), ...(blockers ? { blockers: blockers.map((x) => (x === "\0any form" ? (u.title ? "a plain title block, in any form" : anyForm(u)) : x)) } : {}),
+        ...(limited ? { limited } : {}),
       };
     }),
   };

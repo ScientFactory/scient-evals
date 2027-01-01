@@ -14,7 +14,7 @@ export function closing(s, at) {
   return -1;
 }
 const space = (s, at) => { while (/\s/.test(s[at] ?? "")) at++; return at; };
-const standard = /^(?:newcommand|renewcommand|providecommand|DeclareRobustCommand|DeclareMathOperator|[gex]?def|let|newenvironment|renewenvironment|newtheorem|NewDocumentCommand|RenewDocumentCommand|DeclarePairedDelimiter\w*)$/;
+const standard = /^(?:newcommand|renewcommand|providecommand|DeclareRobustCommand|DeclareMathOperator|[gex]?def|let|newenvironment|renewenvironment|newtheorem|NewDocumentCommand|RenewDocumentCommand|DeclarePairedDelimiter(?:X|XPP)?)$/;
 
 /** Commands and environments that the document defines: name, form, text and place. */
 export function definitions(s) {
@@ -47,13 +47,17 @@ export function definitions(s) {
         at = space(s, end);
       }
       let end = at;
-      for (let k = 0; k < (env || /Document|Paired|Operator/.test(word) ? 2 : 1) && s[at] === "{"; k++) {
+      const groups = [];
+      for (let k = 0; k < (env || /Document|Paired/.test(word) ? 2 : 1) && s[at] === "{"; k++) {
         end = closing(s, at);
         if (end < 0) break;
-        if (!k) d.body = s.slice(at + 1, end - 1);
+        groups.push(s.slice(at + 1, end - 1));
         at = space(s, end);
       }
       if (end < 0) continue;
+      if (/Document/.test(word)) d.args = (groups.shift() ?? "").replace(/\{[^{}]*\}/g, "").replace(/[^mrRoOdDstegGv]/g, "").length;
+      if (/Paired/.test(word)) d.args = 1;
+      d.body = groups[0] ?? null;
       d.to = end;
     }
     out.push(d);
@@ -66,7 +70,7 @@ export function form(d) {
   if (d.env) return `author's environment${d.args ? " with arguments" : ""}`;
   if (d.word === "let") return "author's command made with \\let";
   if (/Operator/.test(d.word)) return "author's command made with \\DeclareMathOperator";
-  if (/Document|Paired/.test(d.word)) return `author's command made with \\${d.word}`;
+  if (/Document|Paired/.test(d.word)) return `author's command made with \\${d.word}${d.args || /Paired/.test(d.word) ? "" : ", no arguments"}`;
   const how = /def$/.test(d.word) ? "\\def" : "\\newcommand";
   return `author's command made with ${how}, ${d.delimited ? "delimited arguments" : d.optional ? "an optional argument" : d.args ? "arguments" : "no arguments"}`;
 }
@@ -75,6 +79,15 @@ export function form(d) {
 const silent = /^(?:label|tag|\w*ref|\w*cite\w*|nocite|vspace|hspace|color|setlength|addtolength|setcounter|addtocounter|input|index|thispagestyle|pagestyle|fontsize|captionsetup|phantom|vphantom|hphantom|linespread|renewcommand|addcontentsline|markboth|markright|hypersetup|graphicspath|bibliographystyle|special|hypertarget|phantomsection|arraystretch|tabcolsep|rule|stepcounter|refstepcounter|counterwithin|numberwithin|allowdisplaybreaks|enlargethispage)$/;
 // How many settings stand before the argument that holds the content.
 const settings = { resizebox: 2, scalebox: 1, adjustbox: 1, parbox: 1, textcolor: 1, colorbox: 1, rotatebox: 1, raisebox: 1, href: 1, multirow: 2, multicolumn: 2 };
+// Commands that take arguments even without braces, as in \frac12 or \hat x.
+const arity = { frac: 2, dfrac: 2, tfrac: 2, cfrac: 2, binom: 2, overset: 2, underset: 2, stackrel: 2 };
+for (const x of "sqrt hat bar tilde vec dot ddot check breve acute grave mathring overline underline widehat widetilde overrightarrow overbrace underbrace mathbf mathrm mathcal mathbb mathfrak mathsf mathit mathtt mathscr boldsymbol bm pmb text textbf textit textrm textsf texttt textsc emph operatorname mbox hbox not slashed cancel ensuremath".split(" ")) arity[x] = 1;
+const oneToken = /^(?:\\[A-Za-z@]+|\\.|[^\s{}$&])/;
+// In mathematics a bracket after a command is usually part of the formula, as in \sin[x].
+const mathOption = /^(?:sqrt|xrightarrow|xleftarrow|xleftrightarrow|tag|label)$/;
+const spacing = /\\(?:[hv]space|vskip|hskip|kern|raisebox|setlength|addtolength|label|ref|eqref|cite\w*|color|rule|fontsize|renewcommand|setcounter|input|begin|end|includegraphics|epsfig|parbox|resizebox|scalebox|rotatebox|adjustbox)\*?(?![A-Za-z])(?:\s*(?:\[[^\]]*\]|\{[^{}]*\}))*/g;
+/** Does this piece of source put words on the page? */
+export const showsWords = (t) => /[A-Za-z]/.test(t.replace(spacing, " ").replace(/\\[A-Za-z@]+\*?/g, " ").replace(/-?[\d.]+\s*(?:pt|mm|cm|in|ex|em|mu|sp|bp|pc)(?![A-Za-z])/g, ""));
 const smallTable = "\\begin{tabular}{ll} a & b \\\\ c & d \\end{tabular}";
 // These carry the structure or the content itself, so they are never removed.
 const structural = /^(?:begin|end|item|includegraphics|epsfig|psfig|caption|section|subsection|subsubsection|paragraph|subparagraph|chapter|part|bibitem|title|author|date|address|affiliation|affil|institute|email|keywords|documentclass|usepackage|maketitle)$/;
@@ -103,10 +116,20 @@ export function moved(at, edits) {
   return at + shift;
 }
 
+/** Definitions by name. `at` is the place from which they are looked up. */
+function meanings(defs) {
+  const all = new Map();
+  for (const d of defs) (all.get(d.name) ?? all.set(d.name, []).get(d.name)).push(d);
+  return { at: 0, get(name) { return all.get(name)?.findLast((d) => d.from < this.at); }, has(name) { return this.get(name) !== undefined; } };
+}
+
 /** Single changes to the source in [from, to) that each take away one feature and keep the content.
  * `known(name)` says whether a command is public. */
 export function changes(s, from, to, defs, known, kind) {
-  const own = new Map(defs.filter((d) => !d.env).map((d) => [d.name, d])), ownEnv = new Map(defs.filter((d) => d.env).map((d) => [d.name, d]));
+  // A command means what its last definition before this place says.
+  const own = meanings(defs.filter((d) => !d.env && d.from < to)), ownEnv = meanings(defs.filter((d) => d.env && d.from < to));
+  own.at = ownEnv.at = from;
+  const places = new Map(defs.filter((d) => d.from >= from && d.from < to).map((d) => [d.from, d.to]));
   const found = new Map();
   const add = (feature, edit, keeps = true) => {
     const c = found.get(feature) ?? found.set(feature, { feature, edits: [], keeps }).get(feature);
@@ -134,7 +157,19 @@ export function changes(s, from, to, defs, known, kind) {
     if (d.body === null || /\\(?:begin|end|item|hline|multicolumn|par|\\)(?![A-Za-z])|&/.test(t) || (t.match(/\\left(?![A-Za-z])/g)?.length ?? 0) !== (t.match(/\\right(?![A-Za-z])/g)?.length ?? 0) || (t.match(/\$/g)?.length ?? 0) % 2) return false;
     return depth > 4 || [...t.matchAll(/\\([A-Za-z@]+)/g)].every((m) => !own.has(m[1]) || own.get(m[1]) === d || standsAlone(own.get(m[1]), depth + 1));
   };
-  const withArguments = (at) => { let end = at; for (let k = 0; k < 4; k++) { const a = space(s, end); if (s[a] !== "{" && s[a] !== "[") break; const e = closing(s, a); if (e < 0 || e > to) break; end = e; } return end; };
+  /** Where the command that ends at `at` ends with its arguments, or -1 if they are not all here. */
+  const complete = (name, at) => {
+    if (!(name in arity)) return withArguments(at);
+    let end = at, a = space(s, at);
+    if (s[a] === "[") { const e = closing(s, a); if (e < 0) return -1; end = e; }
+    for (let k = 0; k < arity[name]; k++) {
+      a = space(s, end);
+      if (s[a] === "{") { const e = closing(s, a); if (e < 0 || e > to) return -1; end = e; }
+      else { const one = oneToken.exec(s.slice(a, Math.min(a + 60, to))); if (!one || (one[0].slice(1) in arity)) return -1; end = a + one[0].length; }
+    }
+    return end;
+  };
+  const withArguments = (at) => { let end = at; for (let k = 0; k < 4; k++) { const a = space(s, end); if (s[a] !== "{" && s[a] !== "[") break; if (s[a] === "[" && isMath(at)) break; const e = closing(s, a); if (e < 0 || e > to) break; end = e; } return end; };
   /** The same command with a letter for each argument, to tell a fault of the command from one in its arguments. */
   const plainArguments = (at, end, from = 0) => {
     let out = "", p = at, n = 0;
@@ -183,6 +218,10 @@ export function changes(s, from, to, defs, known, kind) {
   };
   const images = [];
   for (let i = from; i < to; i++) {
+    own.at = ownEnv.at = i + 1;
+    // A definition is not a use of what it defines.
+    const declared = places.get(i);
+    if (declared) { i = Math.min(declared, to) - 1; continue; }
     if (s[i] === "~") { const f = isMath(i) ? "~ in mathematics" : "~"; add(f, [i, i + 1, " "]); keep(f, i, "z~"); continue; }
     if (s[i] !== "\\") continue;
     const m = /^\\([A-Za-z@]+)(\*?)/.exec(s.slice(i, i + 80));
@@ -196,7 +235,7 @@ export function changes(s, from, to, defs, known, kind) {
       }
       i++; continue;
     }
-    const name = m[1], after = i + m[0].length;
+    const name = m[1], after = i + m[0].length - (m[2] && own.has(m[1]) ? 1 : 0);
     if (name === "begin" || name === "end") {
       const e = /^\\(?:begin|end)\s*\{([^{}]+)\}/.exec(s.slice(i, i + 120));
       if (!e) continue;
@@ -240,7 +279,8 @@ export function changes(s, from, to, defs, known, kind) {
     }
     if (name === "includegraphics" || name === "epsfig") images.push(i);
     const open = space(s, after);
-    if (s[open] === "[" && name !== "left" && name !== "right" && name !== "big" && !/^[bB]igg?[lrm]?$/.test(name) && !own.has(name)) {
+    const optional = s[after] === "[" && !own.has(name) && (isMath(i) ? mathOption.test(name) : name === "item" || name === "includegraphics" || /[[{]/.test(s[space(s, closing(s, after))] ?? ""));
+    if (optional) {
       const end = closing(s, open);
       if (end > 0 && end <= to) {
         const keys = s.slice(open + 1, end - 1).split(",").map((x) => /^\s*([A-Za-z]+)\s*=/.exec(x)?.[1]);
@@ -272,7 +312,8 @@ export function changes(s, from, to, defs, known, kind) {
     }
     add(label(name), [i, i, ""]);
     const place = /^(?:hline|toprule|midrule|bottomrule|cline|cmidrule|addlinespace|specialrule)$/.test(name) ? "rule" : name === "multicolumn" ? "row" : name === "multirow" ? "first" : undefined;
-    keep(label(name), i, /^(?:limits|nolimits)$/.test(name) ? "\\sum\\" + name + "_a" : name === "over" ? "{a \\over b}" : place === "row" ? s.slice(i, withArguments(after)).replace(/^\\multicolumn\s*(?:\{[^{}]*\}|\d)/, "\\multicolumn{2}") : s.slice(i, withArguments(after)), place, place ? undefined : plainArguments(i, withArguments(after), settings[name]));
+    const whole = complete(name, after);
+    if (whole > 0) keep(label(name), i, /^(?:limits|nolimits)$/.test(name) ? "\\sum\\" + name + "_a" : name === "over" ? "{a \\over b}" : place === "row" ? s.slice(i, withArguments(after)).replace(/^\\multicolumn\s*(?:\{[^{}]*\}|\d)/, "\\multicolumn{2}") : s.slice(i, whole), place, place ? undefined : plainArguments(i, whole, settings[name]));
     if (name in settings) {
       let a = open;
       for (let k = 0; k < settings[name] && a >= 0; k++) { while (s[a] === "[") a = space(s, closing(s, a)); a = s[a] === "{" ? closing(s, a) : -1; if (a > 0) a = space(s, a); }
@@ -299,6 +340,7 @@ const mathName = /^(?:equation|align|alignat|flalign|gather|multline|eqnarray|di
 function mathematics(s, from, to, own) {
   const ranges = [];
   let at = -1, until = null;
+  own.at = to;
   const body = (t) => own.get(t.slice(1))?.body ?? "";
   const opens = (t) => !/\\end|\\\]/.test(body(t)) && (/\\begin\s*\{([^{}]+)\}/.exec(body(t))?.[1].match(mathName) || /\\\[\s*$/.test(body(t)));
   const closes = (t) => /\\end\s*\{([^{}]+)\}/.exec(body(t))?.[1].match(mathName) || /^\s*\\\]/.test(body(t));
@@ -324,7 +366,7 @@ export function host(s, kind, at) {
   const wrap = (args, inside) => `\\begin{${env}}${args}\n${inside}\n\\end{${env}}`;
   const text = (p) => `Some plain text here${p.text ?? ""}${p.math ? ` $x ${p.math} y$` : ""} and some more of it.`;
   const caption = (p) => `\\caption{A short caption${p.caption ?? ""}${p.captionMath ? ` $x ${p.captionMath} y$` : ""}.}`;
-  const table = (p) => p.table ?? `\\begin{tabular}{${p.column ? p.column + "l" : "ll"}}\n${p.first ?? "a"}${p.cell ?? ""}${p.cellMath ? ` $x ${p.cellMath} y$` : ""} & b \\\\${p.rule ? "\n" + p.rule : ""}${p.row ? "\n" + p.row + " \\\\" : ""}\nc & d${p.rule ? " \\\\" : ""}\n\\end{tabular}`;
+  const table = (p) => p.table ?? `\\begin{tabular}{${!p.column ? "ll" : /^</.test(p.column) ? "l" + p.column + "l" : /^[|@!>]/.test(p.column) ? p.column + "ll" : p.column + "l"}}\n${p.first ?? "a"}${p.cell ?? ""}${p.cellMath ? ` $x ${p.cellMath} y$` : ""} & b \\\\${p.rule ? "\n" + p.rule : ""}${p.row ? "\n" + p.row + " \\\\" : ""}\nc & d${p.rule ? " \\\\" : ""}\n\\end{tabular}`;
   if (kind === "heading") { const h = /^\\[A-Za-z]+\*?/.exec(s.slice(at, at + 40))[0]; return (p) => `${h}{A short title${p.text ?? ""}${p.math ? ` $x ${p.math} y$` : ""}}`; }
   if (kind === "prose paragraph") return text;
   if (kind === "display math") {
@@ -342,6 +384,15 @@ export function host(s, kind, at) {
   return (p) => wrap(p.option ?? "", text(p));
 }
 
+const number = String.raw`(?:\x60\\?[^]|-?\d+|"[0-9A-F]+|'[0-7]+|\\[A-Za-z@]+)`;
+const assignment = {
+  code: new RegExp(String.raw`^\s*${number}\s*=?\s*${number}`),
+  name: new RegExp(String.raw`^\s*\\(?:[A-Za-z@]+|[^A-Za-z])\s*=?\s*${number}`),
+  value: new RegExp(String.raw`^\s*=?\s*${number}`),
+  font: /^\s*\\[A-Za-z@]+\s*=?\s*[\w-]+(?:\s+(?:at|scaled)\s*[\w.]+)?/,
+};
+const assigns = { catcode: "code", mathcode: "code", lccode: "code", uccode: "code", sfcode: "code", mathchardef: "name", chardef: "name", endlinechar: "value", escapechar: "value", font: "font" };
+
 /** The statements before `to` that can change how later text is read, each as [from, end, name]. */
 export function statements(s, begin, to) {
   const out = [];
@@ -349,9 +400,14 @@ export function statements(s, begin, to) {
   let i = 0, next = 0;
   while (i < to) {
     while (next < defs.length && defs[next].from < i) next++;
-    if (defs[next]?.from === i) { const d = defs[next]; out.push({ from: i, to: d.to, def: d }); i = d.to; continue; }
-    const m = s[i] === "\\" && /^\\([A-Za-z@]+)\*?/.exec(s.slice(i, i + 60));
+    // \global and the like belong to the statement that follows.
+    const prefix = s[i] === "\\" ? /^(?:\\(?:global|long|outer|protected)(?![A-Za-z@])\s*)+/.exec(s.slice(i, i + 80))?.[0].length ?? 0 : 0;
+    const d = defs[next]?.from === i + prefix ? defs[next] : null;
+    if (d) { out.push({ from: i, to: d.to, def: d }); i = d.to; continue; }
+    const m = s[i] === "\\" && /^\\([A-Za-z@]+)\*?/.exec(s.slice(i + prefix, i + prefix + 60));
     if (!m) { i += s[i] === "\\" ? 2 : 1; continue; }
+    const start = i;
+    i += prefix;
     const inBody = i > begin;
     if (m[1] === "documentclass") {
       const c = /^\\documentclass\s*(?:\[[^\]]*\]\s*)?\{([^{}]*)\}/.exec(s.slice(i, i + 600));
@@ -359,9 +415,13 @@ export function statements(s, begin, to) {
       i += c?.[0].length ?? m[0].length; continue;
     }
     if (/^(?:begin|end)$/.test(m[1])) { i += m[0].length; continue; }
-    if (inBody && !/^(?:makeat\w+|catcode|input|global|long|expandafter|csname|new\w+|set\w+|renew\w+|provide\w+|Declare\w+|AtBegin\w+|font|edef|gdef|xdef|if\w*|else|fi|lstset|tikzset|hypersetup|endlinechar|everymath|everypar|mathchardef|mathcode|chardef|allowdisplaybreaks|appendix|numberwithin|theoremstyle|counterwithin)$/.test(m[1])) { i += m[0].length; continue; }
+    if (inBody && !/^(?:makeat\w+|\w*code|input|expandafter|csname|new\w+|set\w+|renew\w+|provide\w+|Declare\w+|AtBegin\w+|font|edef|gdef|xdef|if\w*|else|fi|lstset|tikzset|hypersetup|endlinechar|everymath|everypar|mathchardef|mathcode|chardef|allowdisplaybreaks|appendix|numberwithin|theoremstyle|counterwithin)$/.test(m[1])) { i += m[0].length; continue; }
     let end = i + m[0].length;
-    if (/^(?:catcode|mathcode|mathchardef|chardef|endlinechar|global|long|expandafter|font)$/.test(m[1])) end = Math.max(end, Math.min(s.indexOf("\n", end) < 0 ? s.length : s.indexOf("\n", end), to));
+    if (m[1] in assigns) end += assignment[assigns[m[1]]].exec(s.slice(end, end + 120))?.[0].length ?? 0;
+    else if (m[1] === "expandafter") {
+      const line = s.indexOf("\n", end) < 0 ? s.length : s.indexOf("\n", end), brace = s.indexOf("{", end), e = brace > 0 && brace < line ? closing(s, brace) : -1;
+      end = Math.min(e > 0 ? e : line, to);
+    }
     else if (takesDimension.test(m[1])) end += dimension.exec(s.slice(end, end + 80))?.[0].length ?? 0;
     else for (let k = 0; k < 6; k++) {
       const a = space(s, end);
@@ -375,7 +435,7 @@ export function statements(s, begin, to) {
       // One statement for each package, so that each can be taken away by itself.
       let at = i + list.index + 1;
       names.forEach((x, n) => { const stop = at + x.length + (n + 1 < names.length ? 1 : 0); if (x.trim()) out.push({ from: at, to: stop, name: m[1], package: x.trim() }); at = stop; });
-    } else out.push({ from: i, to: Math.min(end, to), name: m[1], package: names[0]?.trim() });
+    } else out.push({ from: start, to: Math.min(end, to), name: m[1], package: names[0]?.trim() });
     i = Math.max(end, i + 1);
   }
   return out;

@@ -1,13 +1,17 @@
 // Results by kind of document, with each document counting once.
 import { rng } from "./sample.mjs";
 
-const share = (list, good, skip = () => false) => { const l = list.filter((x) => !skip(x)); return l.length ? (100 * l.filter(good).length) / l.length : null; };
-/** One document's own shares, in percent. Null where the document has nothing to measure. */
-export const averages = (d) => ({
-  words: share(d.words, (t) => t.r === "exact" || t.r === "local"),
-  formulas: share(d.formulas, (t) => t.r === "exact" || t.r === "local"),
-  objects: share(d.objects, (o) => o.state === "shown", (o) => o.state === "unknown"),
-});
+const edited = (t) => (t.r === "exact" || t.r === "local" ? 1 : t.r === "elsewhere" || t.seen === "unknown" ? null : 0);
+const drawn = (o) => (o.state === "shown" ? 1 : o.state === "unknown" ? null : 0);
+/** One document's own shares in each run, in percent. Only targets with an answer in every run count, so that all runs are judged on the same ones. */
+export function averages(docs) {
+  const share = (lists) => {
+    const asked = lists[0].map((_, i) => i).filter((i) => lists.every((l) => l[i] !== null));
+    return lists.map((l) => (asked.length ? (100 * asked.reduce((n, i) => n + l[i], 0)) / asked.length : null));
+  };
+  const words = share(docs.map((d) => d.words.map(edited))), formulas = share(docs.map((d) => d.formulas.map(edited))), objects = share(docs.map((d) => d.objects.map(drawn)));
+  return docs.map((_, k) => ({ words: words[k], formulas: formulas[k], objects: objects[k] }));
+}
 
 const named = { revtex: "REVTeX", article: "article", ams: "AMS", IEEE: "IEEE", elsarticle: "Elsevier", acmart: "ACM", other: "another class" };
 const classOf = (c) => named[/^revtex/.test(c) ? "revtex" : /^ams/.test(c) ? "ams" : /^IEEE|^ieee/.test(c) ? "IEEE" : c in named ? c : "other"];

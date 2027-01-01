@@ -26,13 +26,15 @@ export function judge(source, got, at, text) {
   }
   return i === want.length && !braces ? "local" : "altered";
 }
-/** An editor may hold the same text in several places. An exact edit of another copy is "elsewhere": no harm, and no answer. */
-export function judgeCopy(source, got, at, text) {
+/** An editor may hold the same text in several places. An exact edit of another copy is "elsewhere": no harm, and no answer.
+ * A copy is the same source around the place: `before` characters to its left and `after` to its right. */
+export function judgeCopy(source, got, at, text, before, after) {
   const r = judge(source, got, at, text);
   if (r !== "altered" || got.length !== source.length + text.length) return r;
   let i = 0;
   while (i < source.length && source[i] === got[i]) i++;
-  for (let k = Math.max(0, i - text.length); k <= i; k++) if (insert(source, k, text) === got) return "elsewhere";
+  const around = (k) => source.slice(Math.max(0, k - before), k + after);
+  for (let k = Math.max(0, i - text.length); k <= i; k++) if (insert(source, k, text) === got && around(k) === around(at)) return "elsewhere";
   return r;
 }
 const landed = (r) => r === "exact" || r === "local" || r === "altered";
@@ -158,10 +160,10 @@ function tiptap(api, source) {
     else if (value && typeof value === "object") for (const k in value) if (!mirrors.has(k)) paths(value[k], needle, [...path, k], out);
     return out;
   }
-  function write(content, at, text) {
+  function write(content, at, text, before, after) {
     try {
       const got = api.applyLatexVisualDocumentChange(source, projection, content)?.source;
-      return got === undefined || got === source ? "refused" : judgeCopy(source, got, at, text);
+      return got === undefined || got === source ? "refused" : judgeCopy(source, got, at, text, before, after);
     } catch { return "threw"; }
   }
   /** Of several attempts, keep the one that says most about the target. */
@@ -179,7 +181,7 @@ function tiptap(api, source) {
         const k = path.at(-1);
         owner[k] = insert(owner[k], owner[k].indexOf(needle) + offset, text);
       }
-      const r = write(content, at, text);
+      const r = write(content, at, text, offset, needle.length - offset);
       if (r === "exact") return r;
       // Changing every copy at once can spoil a copy that is text of its own. That says nothing about the editor.
       if (set.length === 1 || r === "local") best = better(best, r);
@@ -206,7 +208,7 @@ function tiptap(api, source) {
       let node = content.content[i];
       for (const j of path) node = node.content[j];
       for (const k of ["tex", "latex"]) if (node.attrs[k] === body) node.attrs[k] = insert(body, offset + 1, "7");
-      r = better(r, write(content, m.at + 1, "7"));
+      r = better(r, write(content, m.at + 1, "7", m.at + 1 - open, close - m.at));
       if (r === "exact") break;
     }
     return r;

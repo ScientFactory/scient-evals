@@ -86,5 +86,9 @@ export function save(path, meta, results) {
   for (const r of errors.slice(0, 10)) console.log(`  failed ${r.id}: ${r.error}`);
   console.log(`${errors.length} failed. Saved ${out}`);
 }
-/** Say where an editor failed without repeating its message, which can quote the document. */
-export const failure = (error) => `${error?.name ?? "Error"} in ${/([^/\\\s(]+:\d+):\d+\)?$/m.exec(String(error?.stack ?? ""))?.[1] ?? "the editor"}`;
+/** Say where an editor failed without repeating its message, which can quote the document. Only the stack's own lines are read. */
+export function failure(error) {
+  const stack = String(error?.stack ?? ""), message = String(error?.message ?? ""), frames = (message && stack.includes(message) ? stack.slice(stack.indexOf(message) + message.length) : stack).split("\n").filter((l) => /^\s+at /.test(l));
+  const where = frames.map((l) => /([\w.-]+\.[cm]?[jt]sx?:\d+):\d+\)?$/.exec(l)?.[1]).find(Boolean);
+  return `${/^[A-Z]\w*Error$/.test(error?.name) ? error.name : "Error"} in ${where ?? "the editor"}`;
+}

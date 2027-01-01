@@ -54,9 +54,11 @@ Words sampled from Hebrew, Persian, accented and CJK text need `--unicode`. Use 
 
 | In the report | What was seen | What it tells you |
 | --- | --- | --- |
-| **Confirmed** | Changing this one thing in the whole, otherwise unchanged document drew the part. | This is what stopped it. |
+| **Confirmed** | Changing this one thing in the whole, otherwise unchanged document drew the same part, which is still there. | This is what stopped it. |
 | **Suspected** | A simple object of the same kind is drawn at that place, and adding this one thing to it boxes it. But no single change was enough in the document. | This needs fixing, and so does something else in the part. |
 | **Unexplained** | Nothing that was tried made a difference. | Look at it by hand. |
+
+A part can also have **several causes together**: no single change draws it, but a small set does. The report counts these separately.
 
 "(earlier)" marks a cause that stands before the part, such as a definition or a package that makes the editor distrust what follows. "In any form" means that even the simplest object of this kind is boxed.
 
@@ -64,10 +66,11 @@ Use it like this: take a cause near the top, open the example (`document@positio
 
 What to keep in mind:
 
+- **Being a cause is not being at fault for everything.** Two boxed parts can share a command and have different problems. Open the example before you start.
 - **Only a fix proves a gain.** A change to the source shows where the editor stops, not how many parts a fix would draw. "Drawn after the change" counts what the change drew, and a dagger marks changes that also removed content.
 - **Causes overlap.** One part can have several, so the rows do not add up to 100%.
 - **A box counts once** here, however many objects it hides. At most 30 parts of one document are examined, spread evenly.
-- **Names are limited to public ones.** [`lib/known.json`](lib/known.json) lists the commands, environments, packages and classes that at least five of the 1,000 papers use without defining them. Everything else appears as "an uncommon command" or "author's command made with `\newcommand`".
+- **No text and no private names are stored.** [`lib/known.json`](lib/known.json) lists the commands, environments, packages and classes that at least five of the 1,000 papers use without defining them. Everything else, and every name that the document defines itself, appears as "an uncommon command" or "author's command made with `\newcommand`".
 
 ## What it does not measure
 
@@ -125,7 +128,7 @@ Set `SCIENT_DESKTOP=/path/to/checkout` for the first one to include a real edito
 
 ## Keep a result
 
-Runs land in `runtime/`, which Git ignores. They hold positions, outcomes, checksums and standard LaTeX names, without document text or names the document defines. Error messages are reduced to where the editor failed. To keep a comparison, save the report and its numbers in [`results/`](results/):
+Runs land in `runtime/`, which Git ignores. They hold positions, outcomes, checksums and public LaTeX names, without document text. Kinds such as `theorem` and `lemma` come from a fixed list. Error messages are reduced to where the editor failed. To keep a comparison, save the report and its numbers in [`results/`](results/):
 
 ```sh
 node report.mjs A.jsonl B.jsonl --json results/2027-01-01-main-and-branch.json > results/2027-01-01-main-and-branch.md

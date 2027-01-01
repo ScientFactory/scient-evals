@@ -89,9 +89,10 @@ test("an edit is exact, local or altered", () => {
 
 test("an exact edit of another copy is not damage", () => {
   const text = "$x$ and $x$ and more";
-  assert.equal(judgeCopy(text, "$x$ and $x7$ and more", 2, "7"), "elsewhere");
-  assert.equal(judgeCopy(text, "$x7$ and $x$ and more", 2, "7"), "exact");
-  assert.equal(judgeCopy(text, "$x$ and $x7$ and mor", 2, "7"), "altered");
+  assert.equal(judgeCopy(text, "$x$ and $x7$ and more", 2, "7", 2, 1), "elsewhere");
+  assert.equal(judgeCopy(text, "$x7$ and $x$ and more", 2, "7", 2, 1), "exact");
+  assert.equal(judgeCopy(text, "$x$ and $x7$ and mor", 2, "7", 2, 1), "altered");
+  assert.equal(judgeCopy("$x$ and $y$", "$x$ and $y7$", 2, "7", 2, 1), "altered");
   // An editor that holds the formula twice. Each copy is asked for, and that copy must be the one changed.
   const source = body(text), from = source.indexOf("$"), to = from + text.length;
   const math = (tex) => ({ type: "inlineMath", attrs: { tex } });

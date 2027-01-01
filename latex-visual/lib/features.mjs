@@ -1,9 +1,11 @@
 // Facts about a document that the report groups results by. They come from the source alone.
-import { definitions, form } from "./causes.mjs";
+import { apply, definitions, form } from "./causes.mjs";
 import { bounds, mask } from "./sample.mjs";
 
 export function features(source) {
-  const s = mask(source), { from, to } = bounds(s), body = s.slice(from, to), head = s.slice(0, from), defs = definitions(s);
+  const s = mask(source), { from, to } = bounds(s), head = s.slice(0, from), defs = definitions(s).filter((d) => d.from < to);
+  // A definition in the text is not a use of what it defines.
+  const body = apply(s.slice(from, to), defs.filter((d) => d.from >= from).map((d) => [d.from - from, d.to - from, ""]));
   // A definition counts only if the text uses it. Styles and templates define much that a paper never uses.
   const words = new Set(body.match(/\\[A-Za-z@]+|\\(?:begin|end)\s*\{[^{}]+\}/g));
   for (const m of body.matchAll(/\\begin\s*\{([^{}]+)\}/g)) words.add(`{${m[1]}}`);
